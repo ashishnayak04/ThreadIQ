@@ -13,6 +13,24 @@ This document describes the features included in the MVP and the future product 
 
 ---
 
+# Implementation Status
+
+| Feature | Backend (API) | Frontend (Next.js) |
+|---------|---------------|--------------------|
+| Authentication (email/JWT/refresh) | ✅ Implemented | 🚧 Planned |
+| Style Profile | ✅ Implemented | 🚧 Planned |
+| AI Stylist chat | ✅ Implemented | 🚧 Planned |
+| Personalized Recommendations | ✅ Implemented | 🚧 Planned |
+| Chat History | ✅ Implemented | 🚧 Planned |
+| Saved Looks | ✅ Implemented | 🚧 Planned |
+| Dashboard | ✅ Implemented | 🚧 Planned |
+| User Settings (profile/password) | ✅ Implemented | 🚧 Planned |
+| Google OAuth | 🔶 Code path present; needs real credentials | 🚧 Planned |
+
+> The backend implementation is verified (34 unit tests + a 38-check end-to-end smoke run against PostgreSQL). Live AI recommendations require the Python AI service (planned). See the project [`README.md`](../README.md) for details.
+
+---
+
 # MVP Features
 
 ## 1. Authentication

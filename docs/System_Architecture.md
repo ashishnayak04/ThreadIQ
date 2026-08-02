@@ -15,6 +15,20 @@
 4. Data Flow Diagram (Level 0)
 5. Data Flow Diagram (Level 1)
 6. Technology Responsibilities
+7. Component Architecture
+8. Authentication Flow
+9. AI Request Flow
+10. API Lifecycle
+11. Database Flow
+12. Deployment Architecture
+13. Project Structure
+14. Module Responsibilities
+15. Security Architecture
+16. Scalability Strategy
+17. Future Architecture
+18. Design Decisions
+19. Architecture Summary
+20. Implementation Notes
 
 ---
 
@@ -957,28 +971,28 @@ frontend/
 backend/
 │
 ├── src/
-│
-├── controllers/
-│
-├── routes/
-│
-├── middleware/
-│
-├── services/
+│   ├── app.ts               # Express app assembly (helmet, cors, routes, error handler)
+│   ├── server.ts            # Bootstrap, graceful shutdown
+│   ├── config/              # env (zod), logger (pino), Prisma client, IoC container
+│   ├── routes/              # route mounting; routes/v1/ per domain
+│   ├── controllers/         # request handling per domain
+│   ├── services/            # business logic per domain
+│   ├── repositories/        # Prisma data access per domain
+│   ├── middleware/          # authenticate, authorize, validate, sanitize, rate-limit, errors
+│   ├── validators/          # zod schemas per domain
+│   ├── ai/                  # AI service client + structured-response types
+│   ├── helpers/             # mappers, cookie helpers, request context
+│   ├── interfaces/          # service / repository contracts
+│   ├── types/               # shared types + express augmentation
+│   ├── utils/               # api-error, api-response, pagination, crypto, duration
+│   └── constants/
 │
 ├── prisma/
+│   ├── schema.prisma
+│   ├── seed.ts
+│   └── migrations/
 │
-├── config/
-│
-├── utils/
-│
-├── validators/
-│
-├── types/
-│
-├── app.ts
-│
-└── server.ts
+└── tests/                   # vitest unit + app smoke tests
 ```
 
 ---
@@ -1304,13 +1318,29 @@ This architecture provides a strong foundation for building a scalable, maintain
 
 | Component | Status |
 |-----------|--------|
-| Frontend | ✅ Planned |
-| Backend | ✅ Planned |
-| AI Service | ✅ Planned |
-| PostgreSQL | ✅ Planned |
-| Authentication | ✅ Planned |
-| Recommendation Engine | ✅ Planned |
+| Backend API (Node.js/Express/Prisma) | ✅ Implemented & verified |
+| PostgreSQL schema + migrations | ✅ Implemented & applied |
+| Authentication (email/JWT/refresh) | ✅ Implemented |
+| Recommendation Engine (storage + AI client) | ✅ Implemented |
+| Chat, Style Profile, Saved Looks, Dashboard | ✅ Implemented |
+| Frontend (Next.js) | 🚧 Planned |
+| AI Service (Python FastAPI) | 🚧 Planned |
 | Image Understanding | 🚧 Future |
 | Body Analysis | 🚧 Future |
 | Virtual Try-On | 🚧 Future |
 | RAG | 🚧 Future |
+
+> A detailed snapshot of what is built, including verification results, lives in the project [`README.md`](../README.md).
+
+---
+
+# 20. Implementation Notes
+
+The high-level architecture described above has been fully realized in the backend (`backend/`). Practical notes on how the design maps to code:
+
+- **Modularity:** each domain (auth, user, style-profile, chat, recommendations, saved looks, dashboard) is split into `controller → service → repository`, wired through an IoC container (`backend/src/config/container.ts`) so unit tests can inject lightweight mocks.
+- **Versioned API:** every endpoint lives under `/api/v1` (mounted in `backend/src/routes/index.ts`).
+- **Authentication:** short-lived JWT access tokens plus rotating, SHA-256-hashed refresh tokens with reuse detection; the refresh token is delivered in an HttpOnly cookie scoped to `/api/v1/auth`.
+- **AI orchestration:** `backend/src/ai/client.ts` calls the (future) Python service with timeout, bounded retries + exponential backoff, and zod-validated responses; failures surface as `502`/`503` domain errors.
+- **Response contract:** all endpoints return a consistent `{ success, data }` / `{ success, error }` envelope with `requestId` tracing.
+- **Not yet built:** the Python AI service, the Next.js frontend, and live Google OAuth (code path present, needs real credentials).

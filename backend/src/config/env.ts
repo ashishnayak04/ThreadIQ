@@ -1,0 +1,95 @@
+/**
+ * Environment configuration.
+ *
+ * All configuration is validated against a Zod schema at startup so that a
+ * misconfigured deployment fails fast with a clear message instead of failing
+ * at request time. The validated object is exported as the single typed source
+ * of configuration for the whole application.
+ */
+import 'dotenv/config';
+
+import { z } from 'zod';
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:3000')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
+
+  DATABASE_URL: z
+    .string()
+    .url({ message: 'DATABASE_URL must be a valid PostgreSQL connection URL' })
+    .refine((url) => url.startsWith('postgresql://') || url.startsWith('postgres://'), {
+      message: 'DATABASE_URL must be a postgresql:// URL',
+    }),
+
+  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  JWT_ISSUER: z.string().default('threadiq'),
+  JWT_AUDIENCE: z.string().default('threadiq-api'),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
+
+  AI_SERVICE_URL: z.string().url().default('http://localhost:8100'),
+  AI_API_KEY: z.string().default(''),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
+  AI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(3),
+  AI_RETRY_BASE_BACKOFF_MS: z.coerce.number().int().min(0).default(500),
+
+  RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(15 * 60 * 1000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+  CHAT_RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 1000),
+  CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
+
+  LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
+
+  COOKIE_SECURE: z
+    .string()
+    .default('false')
+    .transform((value) => value === 'true'),
+  COOKIE_DOMAIN: z.string().optional(),
+  REFRESH_TOKEN_COOKIE_NAME: z.string().default('threadiq_refresh'),
+
+  SEED_ADMIN_EMAIL: z.string().email().optional(),
+  SEED_ADMIN_PASSWORD: z.string().optional(),
+  SEED_DEMO_EMAIL: z.string().email().optional(),
+  SEED_DEMO_PASSWORD: z.string().optional(),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+function loadEnv(): Env {
+  const result = envSchema.safeParse(process.env);
+
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `  - ${issue.path.join('.') || 'environment'}: ${issue.message}`,
+    );
+    process.stderr.write(`[config] Invalid environment configuration:\n${issues.join('\n')}\n`);
+    throw new Error('Failed to load environment configuration');
+  }
+
+  return result.data;
+}
+
+export const env: Env = loadEnv();
+export const isProduction = env.NODE_ENV === 'production';

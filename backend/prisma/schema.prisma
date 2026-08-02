@@ -1,0 +1,244 @@
+// ------------------------------------------------------------------
+// ThreadIQ - Prisma Schema (PostgreSQL)
+// Node.js backend is the single writer for this database.
+// ------------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------------
+// Enums
+// ------------------------------------------------------------------
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+}
+
+enum AgeGroup {
+  UNDER_18
+  AGE_18_24
+  AGE_25_34
+  AGE_35_44
+  AGE_45_54
+  AGE_55_PLUS
+}
+
+enum BudgetRange {
+  LOW
+  MEDIUM
+  HIGH
+  PREMIUM
+}
+
+enum ChatSessionStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum RecommendationType {
+  OUTFIT
+  LOOK
+  SHOPPING
+  TIP
+  OTHER
+}
+
+enum SavedLookSource {
+  RECOMMENDATION
+  MANUAL
+}
+
+// ------------------------------------------------------------------
+// Identity
+// ------------------------------------------------------------------
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String?
+  firstName       String
+  lastName        String
+  avatarUrl       String?
+  role            UserRole  @default(USER)
+  isEmailVerified Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  accounts       Account[]
+  refreshTokens  RefreshToken[]
+  styleProfile   StyleProfile?
+  chatSessions   ChatSession[]
+  recommendations Recommendation[]
+  savedLooks     SavedLook[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+// OAuth connections (Google today, more providers in the future).
+model Account {
+  id                String    @id @default(cuid())
+  userId            String
+  provider          String
+  providerAccountId String
+  accessToken       String?
+  refreshToken      String?
+  expiresAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+// Rotating refresh tokens. Only the SHA-256 hash is persisted.
+model RefreshToken {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ------------------------------------------------------------------
+// Fashion domain
+// ------------------------------------------------------------------
+
+model StyleProfile {
+  id                 String       @id @default(cuid())
+  userId             String       @unique
+  gender             Gender
+  ageGroup           AgeGroup
+  preferredStyles    String[]
+  favoriteColors     String[]
+  budget             BudgetRange
+  occasionPreferences String[]
+  bodyType           String?
+  heightCm           Int?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ------------------------------------------------------------------
+// Chat
+// ------------------------------------------------------------------
+
+model ChatSession {
+  id             String           @id @default(cuid())
+  userId         String
+  title          String           @default("New Conversation")
+  status         ChatSessionStatus @default(ACTIVE)
+  lastMessageAt  DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages        ChatMessage[]
+  recommendations Recommendation[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model ChatMessage {
+  id              String      @id @default(cuid())
+  sessionId       String
+  role            MessageRole
+  content         String
+  clientMessageId String?     // client-supplied id for idempotent sends
+  tokenCount      Int?
+  meta            Json?
+  createdAt       DateTime    @default(now())
+
+  session        ChatSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  recommendation Recommendation?
+
+  @@unique([sessionId, clientMessageId])
+  @@index([sessionId, createdAt(sort: Asc)])
+}
+
+// ------------------------------------------------------------------
+// Recommendations & Saved Looks
+// ------------------------------------------------------------------
+
+model Recommendation {
+  id             String             @id @default(cuid())
+  userId         String
+  sessionId      String?
+  messageId      String?            @unique
+  type           RecommendationType @default(OUTFIT)
+  title          String
+  description    String?
+  occasion       String?
+  budgetEstimate String?
+  outfitItems    Json?
+  content        String
+  meta           Json?
+  isArchived     Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session    ChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  message    ChatMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  savedLooks SavedLook[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([sessionId])
+}
+
+model SavedLook {
+  id               String          @id @default(cuid())
+  userId           String
+  recommendationId String?
+  source           SavedLookSource @default(RECOMMENDATION)
+  title            String
+  description      String?
+  imageUrl         String?
+  occasion         String?
+  items            Json?
+  note             String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recommendation Recommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, recommendationId])
+  @@index([userId, createdAt(sort: Desc)])
+}

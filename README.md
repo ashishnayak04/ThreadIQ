@@ -4,7 +4,7 @@
 
 An AI-powered virtual fashion stylist that understands a user's preferences, occasions, budget, and conversation history to deliver personalized styling recommendations.
 
-> **Implementation status:** the **backend (Node.js/Express/Prisma)** is fully implemented, verified with unit tests (34), an end-to-end smoke suite (38 checks) against a real PostgreSQL database, and passing lint/typecheck/build. The **frontend**, **AI service**, and **shared packages** are planned but not yet built. See [Status](#status).
+> **Implementation status:** the **backend (Node.js/Express/Prisma)** and the **AI service (Python/FastAPI)** are fully implemented and verified — backend: 34 unit tests, a 38-check end-to-end smoke suite against real PostgreSQL, and passing lint/typecheck/build; AI service: 74 unit/integration tests with passing lint/format/typecheck. The **frontend** and **shared packages** are planned but not yet built. See [Status](#status).
 
 ---
 
@@ -35,7 +35,7 @@ The platform is split into three independently scalable layers:
 
 - **Frontend** — Next.js application (planned)
 - **Backend** — Node.js + Express business logic, auth, persistence, AI orchestration (built)
-- **AI Service** — Python FastAPI microservice responsible for fashion intelligence (planned)
+- **AI Service** — Python FastAPI microservice responsible for fashion intelligence (built)
 
 ---
 
@@ -45,7 +45,7 @@ The platform is split into three independently scalable layers:
 ThreadIQ/
 │
 ├── backend/          # Node.js + Express + Prisma API (implemented)
-├── ai-service/       # Python FastAPI microservice (planned, empty)
+├── ai-service/       # Python FastAPI AI engine (implemented)
 ├── frontend/         # Next.js application (planned, empty)
 ├── shared/           # Shared contracts/packages (planned, empty)
 ├── scripts/          # Dev/ops helpers (planned, empty)
@@ -58,7 +58,7 @@ ThreadIQ/
 
 ## What Is Built
 
-Everything under `backend/` is implemented and verified. The other folders are placeholders for future work.
+Everything under `backend/` and `ai-service/` is implemented and verified. The other folders are placeholders for future work.
 
 ### Backend — implemented
 
@@ -98,6 +98,35 @@ Everything under `backend/` is implemented and verified. The other folders are p
 | `npm test` | 34/34 unit tests |
 | E2E smoke (`npx tsx e2e-smoke.tmp.ts`) | 38/38 checks against real PostgreSQL |
 
+### AI Service — implemented
+
+The Python FastAPI engine owns all fashion intelligence. It consumes the backend's
+request payload, builds an LLM-safe context, renders strict prompt templates, calls a
+pluggable LLM provider, validates and repairs the model output, and returns a normalized
+envelope the backend validates with zod.
+
+- **Endpoints** — `GET /health` (liveness) and `POST /api/v1/ai/recommendations/generate`
+- **Providers** — `openai`, `groq`, `gemini`, `claude`, `ollama`, selected via `AI_PROVIDER`
+  (Groq/Ollama use the OpenAI-compatible protocol; Gemini/Claude use their native HTTP APIs)
+- **Resilience** — per-provider circuit breaker, retries with exponential backoff + jitter,
+  deterministic domain errors (`502`/`503`) that never mask internal failures
+- **Safety** — fail-fast configuration validation, PII redaction, prompt/context bounds,
+  strict `{{placeholder}}` rendering (missing/unused placeholders raise), request-id tracing,
+  optional service-to-service API key auth
+- **Clean architecture** — `routers → services → recommendation (engine/validator/formatter)`,
+  provider registry + DI container (`app/dependencies/container.py`), fully faked/mocked in tests
+
+### Verified
+
+| Gate | Result |
+|------|--------|
+| `ruff check app tests` | 0 errors |
+| `ruff format --check app tests` | pass |
+| `mypy app` (strict) | 0 errors (48 files) |
+| `pytest -q` | 74/74 tests |
+
+See [`ai-service/README.md`](ai-service/README.md) for setup, the wire contract, and provider configuration.
+
 ---
 
 ## Technology Stack
@@ -109,10 +138,10 @@ Everything under `backend/` is implemented and verified. The other folders are p
 | Validation | Zod 3 |
 | Auth | jsonwebtoken, bcryptjs, google-auth-library |
 | Logging | pino / pino-http |
-| AI Service | Python, FastAPI *(planned)* |
+| AI Service | Python, FastAPI (implemented) |
 | Frontend | Next.js, TypeScript, Tailwind CSS, shadcn/ui *(planned)* |
-| AI | OpenAI / Groq *(via the AI service)* |
-| Testing | Vitest, Supertest |
+| AI | OpenAI / Groq / Gemini / Claude / Ollama *(via the AI service)* |
+| Testing | Vitest, Supertest, Pytest |
 
 ---
 
@@ -121,12 +150,12 @@ Everything under `backend/` is implemented and verified. The other folders are p
 ```text
 Next.js Frontend ──> Express API ──> PostgreSQL (via Prisma)
                           │
-                          └──> Python FastAPI (AI Service) ──> OpenAI / Groq
+                          └──> Python FastAPI (AI Service) ──> OpenAI / Groq / Gemini / Claude / Ollama
 ```
 
-The Express backend is the only writer to the database. It owns business logic, auth, validation, and AI orchestration; the Python service owns prompt engineering and recommendation generation and never touches the database or auth directly.
+The Express backend is the only writer to the database. It owns business logic, auth, validation, and AI orchestration; the Python service owns context building, prompt engineering, and recommendation generation, and never touches the database or auth directly.
 
-The API follows a controller → service → repository layering with an inversion-of-control container (`src/config/container.ts`) so services and repositories can be unit-tested with lightweight mocks.
+The API follows a controller → service → repository layering with an inversion-of-control container (`src/config/container.ts`) so services and repositories can be unit-tested with lightweight mocks. The AI service mirrors this: routers → services → recommendation engine, wired through a DI container (`ai-service/app/dependencies/container.py`) so providers can be faked in tests.
 
 ---
 
@@ -173,7 +202,7 @@ Seeded accounts (from `SEED_*` env vars):
 
 ### Environment variables
 
-All variables are documented in `backend/.env.example`. The only ones required to boot are `DATABASE_URL`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are needed for Google login, and `AI_SERVICE_URL` points at the (not yet built) Python service.
+All variables are documented in `backend/.env.example`. The only ones required to boot are `DATABASE_URL`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are needed for Google login, and `AI_SERVICE_URL` points at the Python service (default `http://localhost:8100`).
 
 ### API overview
 
@@ -228,7 +257,7 @@ cd backend
 npx tsx e2e-smoke.tmp.ts
 ```
 
-It is currently a temporary dev artifact, excluded from version control via `*.tmp.ts` in the root `.gitignore`; when the AI service is running, the `send message` check transitions from `502` to a full recommendation round-trip.
+It is currently a temporary dev artifact, excluded from version control via `*.tmp.ts` in the root `.gitignore`. With the AI service running (and a provider key configured in `ai-service/.env`), the `send message` check transitions from `502` to a full recommendation round-trip.
 
 ---
 
@@ -244,11 +273,12 @@ It is currently a temporary dev artifact, excluded from version control via `*.t
 | Dashboard summary | ✅ Implemented |
 | Database schema + migrations | ✅ Applied to PostgreSQL |
 | AI client (orchestration/retries) | ✅ Implemented |
-| AI service (Python FastAPI) | 🚧 Planned |
+| AI service (Python FastAPI) | ✅ Implemented & verified (74 tests) |
+| AI providers (OpenAI/Groq/Gemini/Claude/Ollama) | ✅ Implemented (need live keys for production) |
 | Frontend (Next.js) | 🚧 Planned |
 | Shared packages | 🚧 Planned |
 | Google OAuth (live) | 🔶 Code path present; needs real credentials |
-| Live AI recommendations | 🔶 Needs the Python service running |
+| Live AI recommendations | 🔶 Needs the AI service running + a provider key |
 
 ---
 
@@ -257,6 +287,7 @@ It is currently a temporary dev artifact, excluded from version control via `*.t
 - [`docs/PRD.md`](docs/PRD.md) — product requirements
 - [`docs/System_Architecture.md`](docs/System_Architecture.md) — system architecture
 - [`docs/features.md`](docs/features.md) — features documentation
+- [`ai-service/README.md`](ai-service/README.md) — AI service setup, wire contract, providers
 
 ---
 

@@ -61,12 +61,12 @@ This document is the product specification. A separate status snapshot of what h
 | Dashboard | ✅ Implemented |
 | Database schema + migrations (PostgreSQL) | ✅ Applied |
 | AI client orchestration (timeout/retries/validation) | ✅ Implemented |
-| AI Service (Python FastAPI) | 🚧 Planned |
+| AI Service (Python FastAPI) | ✅ Implemented & verified |
 | Frontend (Next.js) | 🚧 Planned |
 | Google OAuth (live) | 🔶 Code path present; needs real credentials |
-| Live AI recommendations | 🔶 Needs the Python AI service running |
+| Live AI recommendations | 🔶 Needs the AI service running with a provider API key |
 
-Verification: `typecheck`, `lint` (0 errors), `prettier`, `build`, **34 unit tests**, and a **38-check end-to-end smoke run** against a real PostgreSQL database all pass.
+Verification: backend `typecheck`, `lint` (0 errors), `prettier`, `build`, **34 unit tests**, and a **38-check end-to-end smoke run** against a real PostgreSQL database all pass; AI service `ruff`, `mypy` (strict), and **74 tests** all pass.
 
 ---
 

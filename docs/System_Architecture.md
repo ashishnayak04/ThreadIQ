@@ -1003,25 +1003,28 @@ backend/
 ai-service/
 │
 ├── app/
+│   ├── main.py                 # create_app assembly, lifespan, uvicorn entrypoint
+│   ├── config/                 # settings (fail-fast) + structured JSON logging
+│   ├── schemas/                # wire request/response models
+│   ├── context/                # normalizes backend payloads into LLM-safe context
+│   ├── memory/                 # conversation-history bounding (turns + truncation)
+│   ├── prompts/                # strict {{placeholder}} template rendering
+│   ├── providers/              # base + openai / groq / gemini / claude / ollama
+│   ├── recommendation/         # engine → validator (repair pass) → formatter
+│   ├── services/               # recommendation service + provider factory (circuit breaker)
+│   ├── dependencies/           # DI container + optional service-key auth
+│   ├── middleware/             # request-id, access log, exception handlers
+│   ├── routers/                # /health + /api/v1/ai/recommendations/generate
+│   ├── exceptions/             # AIEngineError hierarchy
+│   ├── models/                 # (future) enrichment models
+│   └── utils/                  # redaction, JSON extraction, retry, circuit breaker
 │
-├── prompts/
-│
-├── routers/
-│
-├── services/
-│
-├── providers/
-│
-├── models/
-│
-├── utils/
-│
-├── config/
-│
-│
-├── main.py
-│
-└── requirements.txt
+├── prompts/                    # system / fashion / recommendation / repair templates
+├── tests/                      # unit + integration (providers faked or mocked via respx)
+├── pyproject.toml              # packaging + ruff / mypy / pytest config
+├── requirements.txt
+├── .env.example
+└── README.md
 ```
 
 ---
@@ -1323,8 +1326,9 @@ This architecture provides a strong foundation for building a scalable, maintain
 | Authentication (email/JWT/refresh) | ✅ Implemented |
 | Recommendation Engine (storage + AI client) | ✅ Implemented |
 | Chat, Style Profile, Saved Looks, Dashboard | ✅ Implemented |
+| AI Service (Python FastAPI) | ✅ Implemented & verified (74 tests) |
+| AI Providers (OpenAI/Groq/Gemini/Claude/Ollama) | ✅ Implemented (need live keys for production) |
 | Frontend (Next.js) | 🚧 Planned |
-| AI Service (Python FastAPI) | 🚧 Planned |
 | Image Understanding | 🚧 Future |
 | Body Analysis | 🚧 Future |
 | Virtual Try-On | 🚧 Future |
@@ -1336,11 +1340,11 @@ This architecture provides a strong foundation for building a scalable, maintain
 
 # 20. Implementation Notes
 
-The high-level architecture described above has been fully realized in the backend (`backend/`). Practical notes on how the design maps to code:
+The high-level architecture described above has been fully realized in the backend (`backend/`) and the AI service (`ai-service/`). Practical notes on how the design maps to code:
 
-- **Modularity:** each domain (auth, user, style-profile, chat, recommendations, saved looks, dashboard) is split into `controller → service → repository`, wired through an IoC container (`backend/src/config/container.ts`) so unit tests can inject lightweight mocks.
-- **Versioned API:** every endpoint lives under `/api/v1` (mounted in `backend/src/routes/index.ts`).
-- **Authentication:** short-lived JWT access tokens plus rotating, SHA-256-hashed refresh tokens with reuse detection; the refresh token is delivered in an HttpOnly cookie scoped to `/api/v1/auth`.
-- **AI orchestration:** `backend/src/ai/client.ts` calls the (future) Python service with timeout, bounded retries + exponential backoff, and zod-validated responses; failures surface as `502`/`503` domain errors.
-- **Response contract:** all endpoints return a consistent `{ success, data }` / `{ success, error }` envelope with `requestId` tracing.
-- **Not yet built:** the Python AI service, the Next.js frontend, and live Google OAuth (code path present, needs real credentials).
+- **Modularity:** each domain (auth, user, style-profile, chat, recommendations, saved looks, dashboard) is split into `controller → service → repository`, wired through an IoC container (`backend/src/config/container.ts`) so unit tests can inject lightweight mocks. The AI service mirrors this with `routers → services → recommendation engine` and a DI container (`ai-service/app/dependencies/container.py`) so providers can be faked in tests.
+- **Versioned API:** every backend endpoint lives under `/api/v1` (mounted in `backend/src/routes/index.ts`); the AI service exposes `POST /api/v1/ai/recommendations/generate`.
+- **Authentication:** short-lived JWT access tokens plus rotating, SHA-256-hashed refresh tokens with reuse detection; the refresh token is delivered in an HttpOnly cookie scoped to `/api/v1/auth`. The AI service is called by the backend with an optional `Authorization: Bearer <AI_SERVICE_API_KEY>`.
+- **AI orchestration:** `backend/src/ai/client.ts` calls `ai-service` with timeout, bounded retries + exponential backoff, and zod-validated responses; failures surface as `502`/`503` domain errors. The AI service (`ai-service/app/services/recommendation_service.py`) builds an LLM-safe context (`app/context/builder.py`), renders strict prompts (`app/prompts/builder.py`), calls a provider through a per-provider circuit breaker with retry/backoff (`app/services/provider_factory.py`, `app/utils/retry.py`), and validates/repairs structured output (`app/recommendation/validator.py`).
+- **Response contract:** all endpoints return a consistent `{ success, data }` / `{ success, error }` envelope with `requestId` tracing; the AI success envelope (`{ success, data: { content, structured, meta } }`) matches the zod schema the backend validates.
+- **Not yet built:** the Next.js frontend and live Google OAuth (code path present, needs real credentials). Live AI recommendations need the AI service running with a provider API key.

@@ -1,0 +1,215 @@
+@import "tailwindcss";
+@import "../styles/tw-animate.css";
+
+/* ---------------------------------------------------------------------------
+   ThreadIQ Design Tokens — "Warm Editorial Minimalism"
+   Warm neutrals (no pure white, no pitch black) + a single deep-sage accent.
+--------------------------------------------------------------------------- */
+
+:root {
+  --background: #f7f4ef;
+  --foreground: #241f19;
+
+  --card: #fcfaf6;
+  --card-foreground: #241f19;
+
+  --popover: #fcfaf6;
+  --popover-foreground: #241f19;
+
+  --primary: #5b6b50;
+  --primary-foreground: #fbfaf5;
+
+  --secondary: #eae6dc;
+  --secondary-foreground: #3d372e;
+
+  --muted: #f0ece4;
+  --muted-foreground: #7a7063;
+
+  --accent: #edf0e7;
+  --accent-foreground: #47563e;
+
+  --destructive: #b4553b;
+  --destructive-foreground: #fbfaf5;
+
+  --border: #e6ded2;
+  --input: #ddd3c4;
+  --ring: #8a9b7e;
+
+  --gold: #b08a3e;
+
+  /* Sage scale — quiet, nature-adjacent accent ramp */
+  --sage-50: #f4f6f0;
+  --sage-100: #e7ebe0;
+  --sage-200: #d0d8c4;
+  --sage-300: #b0bfa1;
+  --sage-400: #8ea37d;
+  --sage-500: #72895f;
+  --sage-600: #5b6b50;
+  --sage-700: #485641;
+  --sage-800: #3a4436;
+  --sage-900: #30382d;
+  --sage-950: #1c211b;
+
+  /* Sand scale — warm neutral ramp for surfaces & text */
+  --sand-50: #fbf9f5;
+  --sand-100: #f7f4ef;
+  --sand-200: #ede8df;
+  --sand-300: #ded5c8;
+  --sand-400: #c4b8a7;
+  --sand-500: #a99c88;
+  --sand-600: #8a7f70;
+  --sand-700: #6b6255;
+  --sand-800: #4d463c;
+  --sand-900: #2e2923;
+  --sand-950: #1a1713;
+
+  --shadow-card: 0 1px 2px rgba(46, 41, 35, 0.04), 0 1px 3px rgba(46, 41, 35, 0.04);
+  --shadow-lift: 0 2px 4px rgba(46, 41, 35, 0.05), 0 12px 32px rgba(46, 41, 35, 0.08);
+  --shadow-pop: 0 4px 12px rgba(46, 41, 35, 0.1), 0 24px 56px rgba(46, 41, 35, 0.14);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+  --radius-full: 9999px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gold: var(--gold);
+
+  --color-sage-50: var(--sage-50);
+  --color-sage-100: var(--sage-100);
+  --color-sage-200: var(--sage-200);
+  --color-sage-300: var(--sage-300);
+  --color-sage-400: var(--sage-400);
+  --color-sage-500: var(--sage-500);
+  --color-sage-600: var(--sage-600);
+  --color-sage-700: var(--sage-700);
+  --color-sage-800: var(--sage-800);
+  --color-sage-900: var(--sage-900);
+  --color-sage-950: var(--sage-950);
+
+  --color-sand-50: var(--sand-50);
+  --color-sand-100: var(--sand-100);
+  --color-sand-200: var(--sand-200);
+  --color-sand-300: var(--sand-300);
+  --color-sand-400: var(--sand-400);
+  --color-sand-500: var(--sand-500);
+  --color-sand-600: var(--sand-600);
+  --color-sand-700: var(--sand-700);
+  --color-sand-800: var(--sand-800);
+  --color-sand-900: var(--sand-900);
+  --color-sand-950: var(--sand-950);
+
+  --font-sans: var(--font-sans-body);
+  --font-display: var(--font-display-serif);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-pop: var(--shadow-pop);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-full: var(--radius-full);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans-body), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--sage-200);
+    color: var(--sage-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Quiet, warm scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sand-300) transparent;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display-serif), ui-serif, Georgia, serif;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(247, 244, 239, 0.7) 50%,
+      transparent 80%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+}

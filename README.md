@@ -4,7 +4,7 @@
 
 An AI-powered virtual fashion stylist that understands a user's preferences, occasions, budget, and conversation history to deliver personalized styling recommendations.
 
-> **Implementation status:** the **backend (Node.js/Express/Prisma)** and the **AI service (Python/FastAPI)** are fully implemented and verified — backend: 34 unit tests, a 38-check end-to-end smoke suite against real PostgreSQL, and passing lint/typecheck/build; AI service: 74 unit/integration tests with passing lint/format/typecheck. The **frontend** and **shared packages** are planned but not yet built. See [Status](#status).
+> **Implementation status:** the **backend (Node.js/Express/Prisma)**, the **AI service (Python/FastAPI)**, and the **frontend (Next.js)** are fully implemented and verified — backend: 34 unit tests, a 38-check end-to-end smoke suite against real PostgreSQL, and passing lint/typecheck/build; AI service: 74 unit/integration tests with passing lint/format/typecheck; frontend: passing lint and production build. A `shared/` contracts package and `scripts/` dev helpers are also included. See [Status](#status).
 
 ---
 
@@ -33,7 +33,7 @@ ThreadIQ is designed to function as a continuously learning personal fashion ass
 
 The platform is split into three independently scalable layers:
 
-- **Frontend** — Next.js application (planned)
+- **Frontend** — Next.js application (implemented)
 - **Backend** — Node.js + Express business logic, auth, persistence, AI orchestration (built)
 - **AI Service** — Python FastAPI microservice responsible for fashion intelligence (built)
 
@@ -46,9 +46,9 @@ ThreadIQ/
 │
 ├── backend/          # Node.js + Express + Prisma API (implemented)
 ├── ai-service/       # Python FastAPI AI engine (implemented)
-├── frontend/         # Next.js application (planned, empty)
-├── shared/           # Shared contracts/packages (planned, empty)
-├── scripts/          # Dev/ops helpers (planned, empty)
+├── frontend/         # Next.js application (implemented)
+├── shared/           # Shared contracts — API envelope, error codes, domain types
+├── scripts/          # Dev/ops helpers (check-all, dev-up)
 ├── docs/             # PRD, System Architecture, Features
 ├── LICENSE
 └── README.md
@@ -58,7 +58,7 @@ ThreadIQ/
 
 ## What Is Built
 
-Everything under `backend/` and `ai-service/` is implemented and verified. The other folders are placeholders for future work.
+Everything under `backend/`, `ai-service/`, `frontend/`, `shared/`, and `scripts/` is implemented and verified.
 
 ### Backend — implemented
 
@@ -127,6 +127,39 @@ envelope the backend validates with zod.
 
 See [`ai-service/README.md`](ai-service/README.md) for setup, the wire contract, and provider configuration.
 
+### Frontend — implemented
+
+A Next.js (App Router) + TypeScript + Tailwind application covering the full product:
+
+- **Landing page** — marketing hero, features, benefits, how-it-works, testimonials, FAQ, footer
+- **Auth** — login & registration forms wired to the backend, redirect-if-authed guard
+- **App shell** — responsive sidebar + topbar, `RequireAuth` session guard, global loading/error states
+- **Dashboard** — greeting, style-profile prompt card, stats, recent conversations, quick-start prompts, recent recommendations (save-look action)
+- **Stylist chat** — session list, message composer with optimistic sends + typing indicator, idempotent replay via `clientMessageId`, suggested prompts
+- **History** — paginated chat sessions with rename / archive / delete
+- **Looks** — saved looks grid with detail dialog and delete
+- **Profile** — style-profile upsert (chips for styles/colors/occasions) and profile editing
+- **Settings** — change password, theme toggle, account actions
+
+### Verified
+
+| Gate | Result |
+|------|--------|
+| `npm run lint` | 0 errors |
+| `npm run build` | pass (11 routes) |
+
+### Shared contracts (`shared/`) — implemented
+
+A TypeScript package (`@threadiq/shared`) holding the API response envelope,
+error codes, and wire-level domain types — the single source of truth for the
+backend ↔ frontend contract. Builds cleanly with `tsc`. See
+[`shared/README.md`](shared/README.md).
+
+### Dev scripts (`scripts/`) — implemented
+
+- `check-all.ps1` — runs every verification gate across the repo
+- `dev-up.ps1` — installs deps and starts AI service, backend, and frontend in separate windows
+
 ---
 
 ## Technology Stack
@@ -139,7 +172,7 @@ See [`ai-service/README.md`](ai-service/README.md) for setup, the wire contract,
 | Auth | jsonwebtoken, bcryptjs, google-auth-library |
 | Logging | pino / pino-http |
 | AI Service | Python, FastAPI (implemented) |
-| Frontend | Next.js, TypeScript, Tailwind CSS, shadcn/ui *(planned)* |
+| Frontend | Next.js, TypeScript, Tailwind CSS, shadcn/ui, React Query, Zustand |
 | AI | OpenAI / Groq / Gemini / Claude / Ollama *(via the AI service)* |
 | Testing | Vitest, Supertest, Pytest |
 
@@ -261,6 +294,37 @@ It is currently a temporary dev artifact, excluded from version control via `*.t
 
 ---
 
+## Frontend
+
+### Getting started
+
+```bash
+cd frontend
+npm install
+
+# 1. Configure environment (points at the running backend)
+cp .env.example .env        # set NEXT_PUBLIC_API_URL, defaults to http://localhost:4000/api/v1
+
+# 2. Run
+npm run dev                 # Next.js dev server, http://localhost:3000
+```
+
+The frontend talks to the backend over HTTP (Bearer token in `Authorization`
+header + refresh token in the `threadiq_refresh` cookie, `credentials: "include"`),
+so run the backend first. An access token lives in localStorage (`threadiq.auth.v1`);
+on `401` the client transparently rotates the refresh token and retries once.
+
+### Scripts
+
+| Script | Description |
+|--------|-------------|
+| `npm run dev` | Start the Next.js dev server |
+| `npm run build` | Production build (`next build`) |
+| `npm run lint` | ESLint |
+| `npm run start` | Serve the production build |
+
+---
+
 ## Status
 
 | Component | Status |
@@ -275,8 +339,9 @@ It is currently a temporary dev artifact, excluded from version control via `*.t
 | AI client (orchestration/retries) | ✅ Implemented |
 | AI service (Python FastAPI) | ✅ Implemented & verified (74 tests) |
 | AI providers (OpenAI/Groq/Gemini/Claude/Ollama) | ✅ Implemented (need live keys for production) |
-| Frontend (Next.js) | 🚧 Planned |
-| Shared packages | 🚧 Planned |
+| Frontend (Next.js) | ✅ Implemented & verified (lint + build pass) |
+| Shared contracts | ✅ Implemented (`shared/`) |
+| Dev scripts | ✅ Implemented (`scripts/`) |
 | Google OAuth (live) | 🔶 Code path present; needs real credentials |
 | Live AI recommendations | 🔶 Needs the AI service running + a provider key |
 
@@ -288,6 +353,7 @@ It is currently a temporary dev artifact, excluded from version control via `*.t
 - [`docs/System_Architecture.md`](docs/System_Architecture.md) — system architecture
 - [`docs/features.md`](docs/features.md) — features documentation
 - [`ai-service/README.md`](ai-service/README.md) — AI service setup, wire contract, providers
+- [`shared/README.md`](shared/README.md) — shared contracts package
 
 ---
 

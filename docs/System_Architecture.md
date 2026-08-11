@@ -1328,7 +1328,8 @@ This architecture provides a strong foundation for building a scalable, maintain
 | Chat, Style Profile, Saved Looks, Dashboard | ✅ Implemented |
 | AI Service (Python FastAPI) | ✅ Implemented & verified (74 tests) |
 | AI Providers (OpenAI/Groq/Gemini/Claude/Ollama) | ✅ Implemented (need live keys for production) |
-| Frontend (Next.js) | 🚧 Planned |
+| Frontend (Next.js) | ✅ Implemented & verified (lint + build pass) |
+| Shared contracts (`shared/`) | ✅ Implemented |
 | Image Understanding | 🚧 Future |
 | Body Analysis | 🚧 Future |
 | Virtual Try-On | 🚧 Future |
@@ -1347,4 +1348,4 @@ The high-level architecture described above has been fully realized in the backe
 - **Authentication:** short-lived JWT access tokens plus rotating, SHA-256-hashed refresh tokens with reuse detection; the refresh token is delivered in an HttpOnly cookie scoped to `/api/v1/auth`. The AI service is called by the backend with an optional `Authorization: Bearer <AI_SERVICE_API_KEY>`.
 - **AI orchestration:** `backend/src/ai/client.ts` calls `ai-service` with timeout, bounded retries + exponential backoff, and zod-validated responses; failures surface as `502`/`503` domain errors. The AI service (`ai-service/app/services/recommendation_service.py`) builds an LLM-safe context (`app/context/builder.py`), renders strict prompts (`app/prompts/builder.py`), calls a provider through a per-provider circuit breaker with retry/backoff (`app/services/provider_factory.py`, `app/utils/retry.py`), and validates/repairs structured output (`app/recommendation/validator.py`).
 - **Response contract:** all endpoints return a consistent `{ success, data }` / `{ success, error }` envelope with `requestId` tracing; the AI success envelope (`{ success, data: { content, structured, meta } }`) matches the zod schema the backend validates.
-- **Not yet built:** the Next.js frontend and live Google OAuth (code path present, needs real credentials). Live AI recommendations need the AI service running with a provider API key.
+- **Not yet built:** live Google OAuth (code path present, needs real credentials). Live AI recommendations need the AI service running with a provider API key.

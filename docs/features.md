@@ -17,17 +17,17 @@ This document describes the features included in the MVP and the future product 
 
 | Feature | Backend (API) | Frontend (Next.js) |
 |---------|---------------|--------------------|
-| Authentication (email/JWT/refresh) | ✅ Implemented | 🚧 Planned |
-| Style Profile | ✅ Implemented | 🚧 Planned |
-| AI Stylist chat | ✅ Implemented | 🚧 Planned |
-| Personalized Recommendations | ✅ Implemented | 🚧 Planned |
-| Chat History | ✅ Implemented | 🚧 Planned |
-| Saved Looks | ✅ Implemented | 🚧 Planned |
-| Dashboard | ✅ Implemented | 🚧 Planned |
-| User Settings (profile/password) | ✅ Implemented | 🚧 Planned |
-| Google OAuth | 🔶 Code path present; needs real credentials | 🚧 Planned |
+| Authentication (email/JWT/refresh) | ✅ Implemented | ✅ Implemented |
+| Style Profile | ✅ Implemented | ✅ Implemented |
+| AI Stylist chat | ✅ Implemented | ✅ Implemented |
+| Personalized Recommendations | ✅ Implemented | ✅ Implemented |
+| Chat History | ✅ Implemented | ✅ Implemented |
+| Saved Looks | ✅ Implemented | ✅ Implemented |
+| Dashboard | ✅ Implemented | ✅ Implemented |
+| User Settings (profile/password) | ✅ Implemented | ✅ Implemented |
+| Google OAuth | 🔶 Code path present; needs real credentials | ✅ Implemented (login flow wired) |
 
-> The backend implementation is verified (34 unit tests + a 38-check end-to-end smoke run against PostgreSQL), and the Python AI service that powers the AI Stylist is verified (74 tests, passing lint/format/typecheck). Live AI recommendations require the AI service running with a provider API key. See the project [`README.md`](../README.md) for details.
+> The backend implementation is verified (34 unit tests + a 38-check end-to-end smoke run against PostgreSQL), the Python AI service that powers the AI Stylist is verified (74 tests, passing lint/format/typecheck), and the Next.js frontend passes lint and a production build. Live AI recommendations require the AI service running with a provider API key. See the project [`README.md`](../README.md) for details.
 
 ---
 

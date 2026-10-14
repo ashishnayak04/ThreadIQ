@@ -3,12 +3,10 @@
 import { useRef, useState } from "react";
 import { ArrowUp, Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-
 export function ChatComposer({
   onSubmit,
   pending,
-  placeholder = "Ask your stylist anything…",
+  placeholder = "Ask your stylist anything about outfits, occasions, or closet pairings…",
   showNewConversation,
   onNewConversation,
 }: {
@@ -44,19 +42,17 @@ export function ChatComposer({
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <div className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 pl-3.5 shadow-card transition-colors focus-within:border-sage-400 focus-within:ring-2 focus-within:ring-ring">
+    <div className="mx-auto w-full max-w-4xl">
+      <div className="flex items-end gap-2 border border-[#141312] bg-[#FAF8F5] p-2 pl-4 focus-within:ring-1 focus-within:ring-[#141312]">
         {showNewConversation ? (
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="icon"
-            className="mb-0.5 size-9 shrink-0 rounded-xl text-muted-foreground"
+            className="mb-1 p-2 border border-[#E5E0D8] text-[#141312] hover:bg-[#E5E0D8]/40"
             onClick={onNewConversation}
             aria-label="Start a new conversation"
           >
-            <Plus className="size-4.5" />
-          </Button>
+            <Plus className="size-4" />
+          </button>
         ) : null}
         <textarea
           ref={textareaRef}
@@ -68,25 +64,24 @@ export function ChatComposer({
           onKeyDown={handleKeyDown}
           rows={1}
           placeholder={placeholder}
-          className="max-h-40 flex-1 resize-none bg-transparent py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
+          className="max-h-40 flex-1 resize-none bg-transparent py-2.5 text-xs sm:text-sm leading-relaxed text-[#141312] placeholder:text-[#8C867D] focus:outline-none font-sans"
         />
-        <Button
+        <button
           type="button"
-          size="icon"
-          className="size-9 shrink-0 rounded-xl"
+          className="size-9 shrink-0 border border-[#141312] bg-[#141312] text-[#FAF8F5] flex items-center justify-center transition-colors hover:bg-[#262422] disabled:opacity-40"
           onClick={submit}
           disabled={pending || !value.trim()}
           aria-label="Send message"
         >
           {pending ? (
-            <span className="size-4 animate-spin rounded-full border-2 border-sage-50/40 border-t-sage-50" />
+            <span className="size-3.5 animate-spin border-2 border-white/40 border-t-white" />
           ) : (
-            <ArrowUp className="size-4.5" />
+            <ArrowUp className="size-4" />
           )}
-        </Button>
+        </button>
       </div>
-      <p className="mt-2 text-center text-[11px] text-muted-foreground">
-        Enter to send · Shift + Enter for a new line
+      <p className="mt-2 text-center text-[11px] font-mono text-[#8C867D]">
+        PRESS ENTER TO SEND · SHIFT + ENTER FOR NEW LINE
       </p>
     </div>
   );

@@ -1,109 +1,85 @@
-import { BrainCircuit, CheckCircle2, Clock3 } from "lucide-react";
+"use client";
 
+import { useGsapReveal } from "./motion/gsap-motion";
 import { Section } from "@/components/landing/section";
 
-const PILLARS = [
+const COMPARISONS = [
   {
-    title: "Remembers you",
-    description: "Your style profile and full chat history shape every reply.",
+    feature: "Remembers Your Personal Style",
+    generic: "Forgets who you are every time you start a new chat. You have to re-explain your taste over and over.",
+    threadiq: "Saves your style profile, sizing, favorite colors, and past feedback so every recommendation gets better.",
   },
   {
-    title: "Reasons about occasions",
-    description: "A beach day and a boardroom need very different looks.",
+    feature: "Complete, Matching Outfits",
+    generic: "Gives vague bullet points like 'wear a blazer and pants' without considering how pieces actually look together.",
+    threadiq: "Builds complete, coordinated head-to-toe looks with exact cuts, matching shoes, and color swatches.",
   },
   {
-    title: "Respects your budget",
-    description: "Luxury taste on a student budget? It finds the middle ground.",
+    feature: "Strict Budget Protection",
+    generic: "Suggests random designer items or ignores your spending comfort level entirely.",
+    threadiq: "Always tailors suggestions to your selected price bracket (budget-friendly, mid-range, or investment staples).",
   },
   {
-    title: "Explains its choices",
-    description: "Every recommendation comes with the 'why' behind it.",
+    feature: "Builds on Clothes You Already Own",
+    generic: "Has zero awareness of what you own, leading to unnecessary shopping and cluttered closets.",
+    threadiq: "Remixes your existing wardrobe staples so you get maximum versatility out of the clothes you already have.",
   },
 ];
 
 export function Intelligence() {
+  const containerRef = useGsapReveal();
+
   return (
-    <Section
-      id="intelligence"
-      eyebrow="AI fashion intelligence"
-      title="Not a chatbot. A stylist with a memory."
-      description="Generic AI answers fashion questions. ThreadIQ learns who you are — then styles accordingly."
-    >
-      <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-        <div className="space-y-5">
-          {PILLARS.map((pillar) => (
-            <div key={pillar.title} className="flex items-start gap-4">
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-sage-600" strokeWidth={1.75} />
-              <div>
-                <h3 className="font-display text-lg font-semibold">{pillar.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {pillar.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="relative">
-          <div className="rounded-3xl border border-border bg-card p-6 shadow-lift">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-4">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-sage-100 text-sage-700">
-                <BrainCircuit className="size-4.5" strokeWidth={1.75} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold leading-none">How ThreadIQ thinks</p>
-                <p className="mt-1 text-xs text-muted-foreground">Context your stylist sees</p>
-              </div>
-            </div>
-
-            <div className="space-y-4 pt-4">
-              <div className="rounded-xl border border-border/70 bg-background/60 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-sage-600">
-                  Your profile
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {["Female · 25–34", "Smart casual", "Sage · Cream · Navy", "Mid-range", "Work + weekend"].map(
-                    (chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-full bg-sage-50 px-2.5 py-1 text-xs font-medium text-sage-700"
-                      >
-                        {chip}
-                      </span>
-                    ),
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-border/70 bg-background/60 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-sage-600">
-                  Conversation memory
-                </p>
-                <div className="mt-2.5 space-y-2">
-                  <p className="rounded-lg bg-card px-3 py-2 text-xs leading-relaxed text-foreground shadow-card">
-                    "I loved the blazer you suggested for my interview."
-                  </p>
-                  <p className="rounded-lg bg-card px-3 py-2 text-xs leading-relaxed text-foreground shadow-card">
-                    "Great — we'll build more looks around that fit."
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5 rounded-xl bg-sage-50 px-4 py-3">
-                <Clock3 className="size-4 shrink-0 text-sage-600" />
-                <p className="text-xs leading-relaxed text-sage-800">
-                  Combined with occasion, budget, and trend awareness → a personalized look.
-                </p>
-              </div>
+    <div id="comparison" ref={containerRef}>
+      <Section
+        eyebrow="WHY IT'S DIFFERENT"
+        title="Why use ThreadIQ instead of a regular chatbot?"
+        description="General AI chatbots give generic advice. ThreadIQ is purpose-built to act as your dedicated personal fashion assistant."
+      >
+        <div data-gsap="fade-up" className="border border-[#141312] bg-[#FAF8F5]">
+          {/* Table Header */}
+          <div className="grid grid-cols-12 border-b border-[#141312] bg-[#141312] text-[#FAF8F5] p-4 sm:p-5 text-xs font-mono tracking-wider uppercase">
+            <div className="col-span-12 sm:col-span-3 font-bold">CAPABILITY</div>
+            <div className="hidden sm:block col-span-4 text-[#8C867D]">GENERIC AI CHATBOTS</div>
+            <div className="hidden sm:block col-span-5 text-[#FAF8F5] font-bold">
+              ★ THREADIQ PERSONAL STYLIST
             </div>
           </div>
 
-          <div
-            aria-hidden="true"
-            className="absolute -right-5 -top-5 -z-10 size-40 rounded-full bg-sage-100/70 blur-2xl"
-          />
+          {/* Table Rows */}
+          <div className="divide-y divide-[#E5E0D8]">
+            {COMPARISONS.map((row, idx) => (
+              <div
+                key={row.feature}
+                className="grid grid-cols-12 p-5 sm:p-6 text-xs sm:text-sm transition-colors hover:bg-[#F2ECE1]/60"
+              >
+                <div className="col-span-12 sm:col-span-3 font-bold text-[#141312] mb-2 sm:mb-0">
+                  <span className="font-mono text-xs text-[#8C867D] mr-2">0{idx + 1}.</span>
+                  {row.feature}
+                </div>
+                <div className="col-span-12 sm:col-span-4 text-[#6B665F] font-sans pr-4 mb-3 sm:mb-0">
+                  <span className="sm:hidden font-mono text-[10px] uppercase text-[#8C867D] block mb-1 font-bold">
+                    Generic Chatbot:
+                  </span>
+                  {row.generic}
+                </div>
+                <div className="col-span-12 sm:col-span-5 text-[#141312] font-sans font-medium">
+                  <span className="sm:hidden font-mono text-[10px] uppercase text-[#141312] block mb-1 font-bold">
+                    ThreadIQ Stylist:
+                  </span>
+                  {row.threadiq}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Table Footer */}
+          <div className="border-t border-[#141312] bg-[#F2ECE1] p-4 sm:p-5 flex flex-wrap items-center justify-between text-xs text-[#524F4A] font-medium">
+            <span>Built specifically for fashion, fit, and everyday wardrobe confidence.</span>
+            <span className="font-bold text-[#141312]">100% Free To Get Started</span>
+          </div>
         </div>
-      </div>
-    </Section>
+      </Section>
+    </div>
   );
 }

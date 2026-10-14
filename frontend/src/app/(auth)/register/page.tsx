@@ -4,14 +4,11 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, ArrowRight } from "lucide-react";
 
 import { RedirectIfAuthed } from "@/components/auth/redirect-if-authed";
 import { AuthFormShell } from "@/components/auth/auth-form-shell";
 import { PasswordInput } from "@/components/auth/password-input";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useRegister } from "@/lib/hooks/use-auth";
 
 const registerSchema = z
@@ -29,7 +26,7 @@ const registerSchema = z
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords don't match",
+    message: "Passwords do not match",
   });
 
 type RegisterValues = z.infer<typeof registerSchema>;
@@ -56,12 +53,12 @@ export default function RegisterPage() {
     <>
       <RedirectIfAuthed />
       <AuthFormShell
-        title="Create your account"
-        description="Free to start. Your personal stylist is a few steps away."
+        title="Create Your Style Profile"
+        description="Free forever. Instant personalized outfit recommendations in minutes."
         footer={
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-primary hover:underline">
+            <Link href="/login" className="font-bold text-[#141312] underline underline-offset-4">
               Sign in
             </Link>
           </>
@@ -80,87 +77,106 @@ export default function RegisterPage() {
           noValidate
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="firstName">First name</Label>
-              <Input
+            <div className="space-y-1.5">
+              <label htmlFor="firstName" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+                First Name
+              </label>
+              <input
                 id="firstName"
                 autoComplete="given-name"
                 placeholder="Maya"
                 aria-invalid={Boolean(errors.firstName)}
                 {...register("firstName")}
+                className="h-10 w-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 text-xs text-[#141312] placeholder:text-[#8C867D] focus:border-[#141312] focus:outline-none"
               />
               {errors.firstName ? (
-                <p className="text-xs font-medium text-destructive">{errors.firstName.message}</p>
+                <p className="text-xs font-mono text-[#9E2A1B]">{errors.firstName.message}</p>
               ) : null}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="lastName">Last name</Label>
-              <Input
+            <div className="space-y-1.5">
+              <label htmlFor="lastName" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+                Last Name
+              </label>
+              <input
                 id="lastName"
                 autoComplete="family-name"
-                placeholder="Reyes"
+                placeholder="Patel"
                 aria-invalid={Boolean(errors.lastName)}
                 {...register("lastName")}
+                className="h-10 w-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 text-xs text-[#141312] placeholder:text-[#8C867D] focus:border-[#141312] focus:outline-none"
               />
               {errors.lastName ? (
-                <p className="text-xs font-medium text-destructive">{errors.lastName.message}</p>
+                <p className="text-xs font-mono text-[#9E2A1B]">{errors.lastName.message}</p>
               ) : null}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
+          <div className="space-y-1.5">
+            <label htmlFor="email" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+              Email Address
+            </label>
+            <input
               id="email"
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
               aria-invalid={Boolean(errors.email)}
               {...register("email")}
+              className="h-10 w-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 text-xs text-[#141312] placeholder:text-[#8C867D] focus:border-[#141312] focus:outline-none"
             />
             {errors.email ? (
-              <p className="text-xs font-medium text-destructive">{errors.email.message}</p>
+              <p className="text-xs font-mono text-[#9E2A1B]">{errors.email.message}</p>
             ) : null}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+          <div className="space-y-1.5">
+            <label htmlFor="password" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+              Password
+            </label>
             <PasswordInput
               id="password"
               autoComplete="new-password"
               placeholder="8+ characters, with a letter and a number"
               aria-invalid={Boolean(errors.password)}
               {...register("password")}
+              className="rounded-none border-[#E5E0D8] bg-[#FAF8F5] h-10 text-xs"
             />
             {errors.password ? (
-              <p className="text-xs font-medium text-destructive">{errors.password.message}</p>
+              <p className="text-xs font-mono text-[#9E2A1B]">{errors.password.message}</p>
             ) : null}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm password</Label>
+          <div className="space-y-1.5">
+            <label htmlFor="confirmPassword" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+              Confirm Password
+            </label>
             <PasswordInput
               id="confirmPassword"
               autoComplete="new-password"
               placeholder="Repeat your password"
               aria-invalid={Boolean(errors.confirmPassword)}
               {...register("confirmPassword")}
+              className="rounded-none border-[#E5E0D8] bg-[#FAF8F5] h-10 text-xs"
             />
             {errors.confirmPassword ? (
-              <p className="text-xs font-medium text-destructive">
+              <p className="text-xs font-mono text-[#9E2A1B]">
                 {errors.confirmPassword.message}
               </p>
             ) : null}
           </div>
 
-          <Button type="submit" size="lg" className="w-full" disabled={registerUser.isPending}>
+          <button
+            type="submit"
+            disabled={registerUser.isPending}
+            className="flex w-full items-center justify-center gap-2 border border-[#141312] bg-[#141312] py-3.5 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-colors hover:bg-[#262422] disabled:opacity-50"
+          >
             {registerUser.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Sparkles className="size-4" />
+              <ArrowRight className="size-4" />
             )}
-            {registerUser.isPending ? "Creating your account…" : "Create my account"}
-          </Button>
+            <span>{registerUser.isPending ? "Creating Account…" : "Create Style Profile"}</span>
+          </button>
         </form>
       </AuthFormShell>
     </>

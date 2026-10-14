@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Heart } from "lucide-react";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 
 import { LookCard, LookGridEmpty } from "@/components/looks/look-card";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { useDeleteSavedLook, useSavedLooks } from "@/lib/hooks/use-chat";
-import { cn } from "@/lib/utils";
 
 export default function LooksPage() {
   const [page, setPage] = useState(1);
@@ -26,32 +25,41 @@ export default function LooksPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <PageHeader
-        eyebrow="Your collection"
-        title="Saved looks"
+        eyebrow="WARDROBE REPOSITORY"
+        title="Saved Outfits & Lookbook"
         description={
           pagination && pagination.total > 0
-            ? `${pagination.total} look${pagination.total === 1 ? "" : "s"} saved from your stylist.`
-            : "Looks you've loved, kept in one place."
+            ? `You have ${pagination.total} curated outfit${pagination.total === 1 ? "" : "s"} saved from your stylist sessions.`
+            : "Your personal archive of styled outfits, color palettes, and curated looks."
+        }
+        actions={
+          <Link
+            href="/stylist"
+            className="flex items-center gap-2 border border-[#141312] bg-[#141312] px-6 py-3 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-colors hover:bg-[#262422]"
+          >
+            <Plus className="size-4" />
+            <span>Consult Stylist</span>
+          </Link>
         }
       />
 
       {looks.isPending ? (
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[4/5]" />
+            <Skeleton key={i} className="aspect-[3/4]" />
           ))}
         </div>
       ) : looks.isError ? (
-        <ErrorState title="Couldn't load your looks" onRetry={() => looks.refetch()} />
+        <ErrorState title="Could not load your looks" onRetry={() => looks.refetch()} />
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card/40">
+        <div className="border border-[#E5E0D8] bg-[#FAF8F5]">
           <LookGridEmpty />
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {items.map((look) => (
               <LookCard
                 key={look.id}
@@ -63,33 +71,28 @@ export default function LooksPage() {
           </div>
 
           {pagination && pagination.totalPages > 1 ? (
-            <div className="flex items-center justify-center gap-3">
-              <Button
-                variant="ghost"
+            <div className="flex items-center justify-center gap-4 pt-6 border-t border-[#E5E0D8]">
+              <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={!pagination.hasPrevPage}
+                className="border border-[#141312] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#141312] disabled:opacity-30"
               >
                 Previous
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                Page {pagination.page} of {pagination.totalPages}
+              </button>
+              <span className="text-xs font-mono text-[#6B665F]">
+                PAGE {pagination.page} OF {pagination.totalPages}
               </span>
-              <Button
-                variant="ghost"
+              <button
                 onClick={() => setPage((p) => p + 1)}
                 disabled={!pagination.hasNextPage}
+                className="border border-[#141312] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#141312] disabled:opacity-30"
               >
                 Next
-              </Button>
+              </button>
             </div>
           ) : null}
         </>
       )}
-
-      <p className={cn("flex items-center justify-center gap-1.5 text-xs text-muted-foreground")}>
-        <Heart className="size-3.5" /> Saved looks are just for you — they never appear on your
-        public profile (because there isn't one).
-      </p>
     </div>
   );
 }

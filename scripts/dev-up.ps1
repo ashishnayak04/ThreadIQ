@@ -11,10 +11,10 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
 function Invoke-In {
-    param([string]$Dir, [string[]]$Args)
+    param([string]$Dir, [string[]]$CmdArgs)
     Push-Location (Join-Path $root $Dir)
     try {
-        & $Args[0] @($Args[1..($Args.Length - 1)])
+        & $CmdArgs[0] @($CmdArgs[1..($CmdArgs.Length - 1)])
         if ($LASTEXITCODE -ne 0) { throw "Command failed in $Dir" }
     } finally {
         Pop-Location
@@ -31,7 +31,7 @@ if (-not (Test-Path (Join-Path $root "ai-service\.venv"))) {
     Push-Location (Join-Path $root "ai-service")
     try { python -m venv .venv } finally { Pop-Location }
 }
-Invoke-In "ai-service" @("$root\ai-service\.venv\Scripts\pip.exe", "install", "-r", "requirements.txt", "-r", "requirements-dev.txt")
+Invoke-In "ai-service" @("$root\ai-service\.venv\Scripts\python.exe", "-m", "pip", "install", "-r", "requirements.txt", "-r", "requirements-dev.txt")
 
 Write-Host ""
 Write-Host "Starting ThreadIQ stack..." -ForegroundColor Cyan
@@ -40,8 +40,14 @@ Write-Host "  Backend     -> http://localhost:4000"
 Write-Host "  Frontend    -> http://localhost:3000"
 Write-Host ""
 
-$ai = Start-Process powershell -ArgumentList "-NoExit", "-Command", "& '$root\ai-service\.venv\Scripts\python.exe' -m uvicorn app.main:app --reload --port 8100", -WorkingDirectory (Join-Path $root "ai-service")
-$be = Start-Process powershell -ArgumentList "-NoExit", "-Command", "npm run dev", -WorkingDirectory (Join-Path $root "backend")
-$fe = Start-Process powershell -ArgumentList "-NoExit", "-Command", "npm run dev", -WorkingDirectory (Join-Path $root "frontend")
+function Start-DevWindow {
+    param([string]$Command, [string]$Dir)
+    $argsList = @("-NoExit", "-Command", $Command)
+    Start-Process powershell -ArgumentList $argsList -WorkingDirectory (Join-Path $root $Dir) | Out-Null
+}
+
+Start-DevWindow -Command "& '$root\ai-service\.venv\Scripts\python.exe' -m uvicorn app.main:app --reload --port 8100" -Dir "ai-service"
+Start-DevWindow -Command "npm run dev" -Dir "backend"
+Start-DevWindow -Command "npm run dev" -Dir "frontend"
 
 Write-Host "All three services launched in separate windows." -ForegroundColor Green

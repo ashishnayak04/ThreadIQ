@@ -15,6 +15,7 @@ import json
 import logging
 import sys
 from contextvars import ContextVar
+from datetime import UTC, datetime
 from typing import Any
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
@@ -48,6 +49,10 @@ _STANDARD_RECORD_KEYS: frozenset[str] = frozenset(
 
 class JsonFormatter(logging.Formatter):
     """Render a LogRecord as a single-line JSON object."""
+
+    def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
+        ts = datetime.fromtimestamp(record.created, tz=UTC)
+        return ts.strftime(datefmt or "%Y-%m-%dT%H:%M:%S.%fZ")
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {

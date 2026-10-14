@@ -15,29 +15,29 @@ export function Section({
   eyebrow,
   title,
   description,
-  align = "center",
+  align = "left",
   children,
   className,
 }: SectionProps) {
   return (
-    <section id={id} className={cn("py-20 sm:py-28", className)}>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id={id} className={cn("py-24 border-b border-[#E5E0D8] bg-[#FAF8F5]", className)}>
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div
           className={cn(
-            "mb-14 max-w-2xl sm:mb-16",
-            align === "center" && "mx-auto text-center",
+            "mb-16 border-b border-[#E5E0D8] pb-8",
+            align === "center" ? "text-center max-w-3xl mx-auto" : "text-left"
           )}
         >
           {eyebrow ? (
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sage-600">
+            <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
               {eyebrow}
             </p>
           ) : null}
-          <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl">
+          <h2 className="mt-3 font-display text-3xl sm:text-5xl font-normal leading-tight tracking-tight text-[#141312]">
             {title}
           </h2>
           {description ? (
-            <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
+            <p className="mt-4 max-w-2xl text-sm sm:text-base leading-relaxed text-[#524F4A] font-sans">
               {description}
             </p>
           ) : null}

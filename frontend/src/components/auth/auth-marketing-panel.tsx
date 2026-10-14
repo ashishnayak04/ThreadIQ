@@ -3,39 +3,34 @@ import { LookVisual } from "@/components/shared/look-visual";
 
 export function AuthMarketingPanel() {
   return (
-    <div className="relative hidden overflow-hidden bg-sage-50 lg:flex lg:flex-col lg:justify-between lg:p-12">
-      <div
-        aria-hidden="true"
-        className="absolute -left-24 top-10 size-80 rounded-full bg-sage-100 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute -right-20 bottom-10 size-72 rounded-full bg-[#EFE6D4] blur-3xl"
-      />
-
+    <div className="relative hidden border-r border-[#E5E0D8] bg-[#FAF8F5] lg:flex lg:flex-col lg:justify-between lg:p-12">
       <div className="relative">
         <Logo />
+        <p className="mt-2 text-[10px] font-mono tracking-widest text-[#6B665F] uppercase">
+          PERSONAL FASHION INTELLIGENCE
+        </p>
       </div>
 
       <div className="relative max-w-sm">
-        <div className="rounded-3xl border border-border bg-card p-6 shadow-lift">
+        <div className="border border-[#141312] bg-white p-6 shadow-sm">
           <LookVisual
-            colors={["Sage", "Cream", "Navy"]}
+            colors={["#141312", "#5C5855", "#FAF8F5"]}
             ratio="wide"
-            className="rounded-2xl"
           />
-          <div className="mt-5">
-            <p className="font-display text-xl font-semibold leading-snug text-foreground">
-              "I stopped staring at my closet and started actually looking good."
+          <div className="mt-6 border-t border-[#E5E0D8] pt-4">
+            <blockquote className="font-serif italic text-base leading-relaxed text-[#141312]">
+              &ldquo;I stopped second-guessing what to wear in the morning. ThreadIQ builds complete outfits in two seconds.&rdquo;
+            </blockquote>
+            <p className="mt-3 text-xs font-mono font-bold uppercase text-[#6B665F]">
+              Maya Patel — Product Manager
             </p>
-            <p className="mt-3 text-sm text-muted-foreground">Maya R. — Software engineer</p>
           </div>
         </div>
       </div>
 
-      <p className="relative text-sm text-sage-700">
-        Your personal AI stylist, always ready.
-      </p>
+      <div className="relative border-t border-[#E5E0D8] pt-4 text-xs font-mono text-[#6B665F] uppercase">
+        ✓ 100% Free · Budget Aware · Private
+      </div>
     </div>
   );
 }

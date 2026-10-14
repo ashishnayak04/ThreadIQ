@@ -10,7 +10,6 @@ import { ChatMessages } from "@/components/chat/chat-messages";
 import { ChatSessionMenu } from "@/components/chat/chat-session-menu";
 import { ErrorState } from "@/components/shared/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { recommendationsApi } from "@/lib/api/endpoints";
 import { useSaveLook, useSendMessage, useSession } from "@/lib/hooks/use-chat";
 import { formatRelativeTime } from "@/lib/utils";
@@ -88,31 +87,32 @@ export default function ConversationPage() {
     : undefined;
 
   const header = (
-    <header className="flex items-center gap-2 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-xl sm:px-6">
-      <Button
-        asChild
-        variant="ghost"
-        size="icon"
-        className="size-9 lg:hidden"
-        aria-label="Back to conversations"
-      >
-        <a href="/history">
-          <ArrowLeft className="size-4.5" />
-        </a>
-      </Button>
-      <div className="min-w-0 flex-1">
-        {session ? (
-          <>
-            <h1 className="truncate font-display text-base font-semibold leading-tight">
-              {session.title}
-            </h1>
-            <p className="text-[11px] text-muted-foreground">
-              {session.updatedAt ? `Updated ${formatRelativeTime(session.updatedAt)}` : "New conversation"}
-            </p>
-          </>
-        ) : (
-          <Skeleton className="h-4 w-40" />
-        )}
+    <header className="flex items-center justify-between border-b border-[#E5E0D8] bg-[#FAF8F5] px-6 py-3.5">
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          onClick={() => router.push("/history")}
+          className="p-1.5 border border-[#E5E0D8] text-[#141312] hover:bg-[#E5E0D8]/40 lg:hidden"
+          aria-label="Back to conversations"
+        >
+          <ArrowLeft className="size-4" />
+        </button>
+        <div className="min-w-0 flex-1">
+          {session ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span className="size-2 bg-[#141312]" />
+                <h1 className="truncate font-display text-base font-bold leading-tight text-[#141312]">
+                  {session.title}
+                </h1>
+              </div>
+              <p className="text-[10px] font-mono text-[#6B665F] uppercase">
+                {session.updatedAt ? `UPDATED ${formatRelativeTime(session.updatedAt)}` : "NEW CONSULTATION"}
+              </p>
+            </>
+          ) : (
+            <Skeleton className="h-4 w-40" />
+          )}
+        </div>
       </div>
       {session ? <ChatSessionMenu sessionId={session.id} title={session.title} /> : null}
     </header>
@@ -122,32 +122,32 @@ export default function ConversationPage() {
 
   if (sessionQuery.isPending) {
     body = (
-      <div className="flex-1 space-y-5 px-4 py-6 sm:px-6">
+      <div className="flex-1 space-y-5 px-6 py-8">
         {[0, 1, 2].map((i) => (
           <div key={i} className={i % 2 === 0 ? "flex justify-end" : "flex justify-start"}>
-            <Skeleton className={i % 2 === 0 ? "h-14 w-2/3 rounded-2xl" : "h-20 w-3/4 rounded-2xl"} />
+            <Skeleton className={i % 2 === 0 ? "h-16 w-2/3" : "h-24 w-3/4"} />
           </div>
         ))}
       </div>
     );
   } else if (sessionQuery.isError) {
     body = (
-      <div className="flex flex-1 items-center justify-center">
+      <div className="flex flex-1 items-center justify-center p-6">
         <ErrorState
-          title="Couldn't open this conversation"
+          title="Could not open this styling consultation"
           onRetry={() => sessionQuery.refetch()}
         />
       </div>
     );
   } else if (messages.length === 0 && !pendingItem) {
     body = (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-sage-100 text-sage-700">
-          <MessagesSquare className="size-5" strokeWidth={1.75} />
-        </span>
-        <h2 className="font-display text-lg font-semibold">Start the conversation</h2>
-        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-          Ask about an occasion, an outfit, or how to wear what's already in your closet.
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center bg-[#FAF8F5]">
+        <div className="border border-[#141312] p-4 bg-white mb-2">
+          <MessagesSquare className="size-6 text-[#141312]" />
+        </div>
+        <h2 className="font-display text-xl font-bold text-[#141312]">Start Your Consultation</h2>
+        <p className="max-w-md text-xs sm:text-sm leading-relaxed text-[#524F4A] font-sans">
+          Ask your personal stylist for outfit recommendations for any event, budget, or clothes you already own.
         </p>
       </div>
     );
@@ -167,10 +167,10 @@ export default function ConversationPage() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col pb-16 lg:h-dvh lg:pb-0">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col pb-16 lg:h-dvh lg:pb-0 bg-[#FAF8F5]">
       {header}
       {body}
-      <div className="border-t border-border bg-background/60 p-3 backdrop-blur-xl sm:p-4">
+      <div className="border-t border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:p-5">
         <ChatComposer
           onSubmit={handleSend}
           pending={isSending}

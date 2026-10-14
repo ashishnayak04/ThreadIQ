@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 import { Check, Plus, X } from "lucide-react";
-
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { colorToHex } from "@/lib/constants/colors";
 import { cn } from "@/lib/utils";
 
@@ -51,9 +48,11 @@ export function ChipField({
   return (
     <div className="space-y-3">
       <div>
-        <Label>{label}</Label>
+        <label className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+          {label}
+        </label>
         {description ? (
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          <p className="mt-1 text-xs text-[#524F4A]">{description}</p>
         ) : null}
       </div>
 
@@ -67,30 +66,30 @@ export function ChipField({
               type="button"
               onClick={() => toggle(chip)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-all duration-200",
+                "inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-medium transition-colors",
                 isSelected
-                  ? "border-sage-600 bg-sage-600 text-sage-50 shadow-card"
-                  : "border-border bg-card text-foreground hover:border-sage-300 hover:bg-sage-50",
+                  ? "border-[#141312] bg-[#141312] text-[#FAF8F5]"
+                  : "border-[#E5E0D8] bg-[#FAF8F5] text-[#141312] hover:border-[#141312]",
               )}
             >
               {swatches ? (
                 <span
-                  className="size-3 rounded-full ring-1 ring-black/10"
+                  className="size-3.5 border border-black/20"
                   style={{ backgroundColor: colorToHex(chip) }}
                   aria-hidden
                 />
               ) : null}
-              {chip}
+              <span>{chip}</span>
               {isSelected ? <Check className="size-3.5" /> : null}
-              {isCustom && !isSelected ? <X className="size-3.5 text-muted-foreground" /> : null}
+              {isCustom && !isSelected ? <X className="size-3.5 text-[#8C867D]" /> : null}
             </button>
           );
         })}
       </div>
 
       {allowCustom ? (
-        <div className="flex items-center gap-2">
-          <Input
+        <div className="flex items-center gap-2 pt-1">
+          <input
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             onKeyDown={(e) => {
@@ -99,24 +98,24 @@ export function ChipField({
                 addCustom();
               }
             }}
-            placeholder={`Add your own ${label.toLowerCase()}…`}
+            placeholder={`Add custom ${label.toLowerCase()}…`}
             maxLength={30}
-            className="h-9 w-64 max-w-full text-sm"
+            className="h-9 w-64 max-w-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 text-xs text-[#141312] placeholder:text-[#8C867D] focus:border-[#141312] focus:outline-none"
           />
           <button
             type="button"
             onClick={addCustom}
             disabled={!custom.trim() || selected.length >= max}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-sage-300 hover:text-sage-700 disabled:opacity-40"
+            className="inline-flex size-9 shrink-0 items-center justify-center border border-[#141312] bg-[#141312] text-[#FAF8F5] disabled:opacity-40"
             aria-label="Add"
           >
-            <Plus className="size-4" />
+            <Plus className="size-3.5" />
           </button>
         </div>
       ) : null}
 
-      <p className="text-[11px] text-muted-foreground">
-        {selected.length}/{max} selected
+      <p className="text-[10px] font-mono text-[#8C867D] uppercase">
+        {selected.length}/{max} SELECTED
       </p>
     </div>
   );

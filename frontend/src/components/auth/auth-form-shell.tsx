@@ -14,15 +14,21 @@ export function AuthFormShell({ title, description, children, footer }: AuthForm
         <Logo />
       </div>
 
-      <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141312]">
+        {title}
+      </h1>
       {description ? (
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#524F4A] font-sans">
+          {description}
+        </p>
       ) : null}
 
       <div className="mt-8">{children}</div>
 
       {footer ? (
-        <p className="mt-8 text-center text-sm text-muted-foreground">{footer}</p>
+        <div className="mt-8 pt-6 border-t border-[#E5E0D8] text-center text-xs text-[#524F4A]">
+          {footer}
+        </div>
       ) : null}
     </div>
   );

@@ -1,78 +1,110 @@
-import {
-  Bot,
-  Heart,
-  Palette,
-  PenLine,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
+"use client";
 
+import { useGsapReveal } from "./motion/gsap-motion";
 import { Section } from "@/components/landing/section";
-import { Card } from "@/components/ui/card";
+import { MessageSquare, Wallet, Shirt, Heart, Sparkles, Compass } from "lucide-react";
 
-const FEATURES = [
+const FEATURES_LIST = [
   {
-    icon: Bot,
-    title: "A stylist that talks back",
+    index: "01",
+    icon: MessageSquare,
+    tag: "CONVERSATIONAL AI",
+    title: "Talks to You Like a Real Stylist",
     description:
-      "Chat naturally — 'what should I wear to a wedding?' — and get thoughtful, occasion-aware answers in seconds.",
+      "Just type naturally — 'what should I wear to a wedding in Miami?' or 'style an outfit around these boots' — and get thoughtful, occasion-ready recommendations instantly.",
+    highlight: "Natural conversations, zero fashion jargon required",
   },
   {
-    icon: Palette,
-    title: "A profile that learns you",
-    description:
-      "Gender, age, favorite colors, budget, occasions. The more you share, the sharper every recommendation gets.",
-  },
-  {
+    index: "02",
     icon: Wallet,
-    title: "Styled to your budget",
+    tag: "BUDGET CONTROL",
+    title: "Always Styled to Your Exact Budget",
     description:
-      "From high-street finds to investment pieces, every look lands inside the price range you're comfortable with.",
+      "Whether you're shopping on a student budget, buying investment staples, or mixing high-and-low pieces, ThreadIQ tailors every outfit to your comfort zone.",
+    highlight: "Strict price boundaries, no surprise high costs",
   },
   {
-    icon: Sparkles,
-    title: "Outfits, not one-liners",
+    index: "03",
+    icon: Shirt,
+    tag: "CLOSET FIRST",
+    title: "Wear What You Already Own",
     description:
-      "Structured recommendations with complete looks — pieces, colors, and why they work together.",
+      "Log your favorite wardrobe staples (jackets, jeans, sweaters). ThreadIQ builds fresh combinations using your existing clothes before suggesting new items.",
+    highlight: "Maximize your closet, stop wasteful impulse buying",
   },
   {
+    index: "04",
     icon: Heart,
-    title: "Save what you love",
+    tag: "MEMORY & LEARNING",
+    title: "Remembers Your Tastes & Preferences",
     description:
-      "Build a personal lookbook of favorites and revisit them whenever you need a style decision fast.",
+      "Unlike generic chatbots that forget you every time you close the tab, ThreadIQ remembers your favorite colors, fit preferences, and past feedback.",
+    highlight: "Learns and gets smarter with every conversation",
   },
   {
-    icon: PenLine,
-    title: "Memory that compounds",
+    index: "05",
+    icon: Compass,
+    tag: "STYLE ADVICE",
+    title: "Explains Why Every Outfit Works",
     description:
-      "ThreadIQ remembers your history, so each conversation builds on the last — your taste evolves, and so do we.",
+      "Every recommendation includes the stylist's reasoning — explaining how colors harmonize and how cuts balance your silhouette so you learn as you go.",
+    highlight: "Builds real confidence in how you dress",
+  },
+  {
+    index: "06",
+    icon: Sparkles,
+    tag: "PERSONAL LOOKBOOK",
+    title: "Save & Organize Your Favorite Looks",
+    description:
+      "Save looks you love directly into your personal digital lookbook. When you have a busy morning, open your saved looks and get dressed in 30 seconds.",
+    highlight: "Zero morning stress or closet staring",
   },
 ];
 
 export function Features() {
+  const containerRef = useGsapReveal();
+
   return (
-    <Section
-      id="features"
-      eyebrow="Why ThreadIQ"
-      title="Fashion intelligence, minus the guesswork"
-      description="ThreadIQ pairs conversational AI with a persistent understanding of you — so dressing well becomes effortless."
-    >
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((feature) => (
-          <Card
-            key={feature.title}
-            className="group p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-7"
-          >
-            <div className="mb-5 inline-flex size-11 items-center justify-center rounded-xl bg-sage-100 text-sage-700 transition-colors group-hover:bg-sage-600 group-hover:text-sage-50">
-              <feature.icon className="size-5" strokeWidth={1.75} />
+    <div id="features" ref={containerRef}>
+      <Section
+        eyebrow="WHY THREADIQ"
+        title="Everything you need to dress with confidence every day."
+        description="ThreadIQ combines intelligent styling advice with your personal preferences, so looking great feels completely effortless."
+      >
+        <div className="grid grid-cols-1 border-t border-l border-[#E5E0D8] md:grid-cols-2 lg:grid-cols-3">
+          {FEATURES_LIST.map((feature) => (
+            <div
+              key={feature.index}
+              data-gsap="fade-up"
+              className="group relative border-r border-b border-[#E5E0D8] bg-[#FAF8F5] p-8 transition-colors duration-300 hover:bg-[#F2ECE1]"
+            >
+              {/* Header Index */}
+              <div className="flex items-center justify-between text-xs font-mono text-[#8C867D]">
+                <span className="text-sm font-bold text-[#141312]">[{feature.index}]</span>
+                <span className="tracking-wider uppercase font-semibold text-[#6B665F]">
+                  {feature.tag}
+                </span>
+              </div>
+
+              {/* Title & Body */}
+              <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-[#141312]">
+                {feature.title}
+              </h3>
+              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#524F4A] font-sans">
+                {feature.description}
+              </p>
+
+              {/* Highlight Tag */}
+              <div className="mt-6 border-t border-[#E5E0D8]/60 pt-3">
+                <p className="text-[11px] font-medium text-[#141312] flex items-center gap-1.5">
+                  <span className="size-1.5 bg-[#141312]" />
+                  <span>{feature.highlight}</span>
+                </p>
+              </div>
             </div>
-            <h3 className="font-display text-lg font-semibold">{feature.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {feature.description}
-            </p>
-          </Card>
-        ))}
-      </div>
-    </Section>
+          ))}
+        </div>
+      </Section>
+    </div>
   );
 }

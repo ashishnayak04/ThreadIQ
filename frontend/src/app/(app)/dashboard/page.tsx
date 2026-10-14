@@ -3,86 +3,68 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowUpRight,
+  ArrowRight,
+  Bookmark,
+  Compass,
   Heart,
   MessagesSquare,
+  Plus,
   Shirt,
   Sparkles,
-  WandSparkles,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
-import { RecommendationCard } from "@/components/shared/recommendation-card";
-import { EmptyState } from "@/components/shared/empty-state";
+import { LookCard } from "@/components/looks/look-card";
+import { LookVisual } from "@/components/shared/look-visual";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useCreateSession, useSaveLook } from "@/lib/hooks/use-chat";
+import { useCreateSession, useDeleteSavedLook } from "@/lib/hooks/use-chat";
 import { useDashboardSummary } from "@/lib/hooks/use-dashboard";
-import { useStyleProfile } from "@/lib/hooks/use-style-profile";
 import { useAuthStore } from "@/lib/store/auth";
-import { formatRelativeTime } from "@/lib/utils";
 
-const SUGGESTED_PROMPTS = [
-  "What should I wear to a job interview?",
-  "Build me a summer weekend wardrobe",
-  "A casual outfit for a first date",
-  "What colors suit navy blue?",
+const CONSULTATION_BRIEFS = [
+  {
+    category: "Work & Executive",
+    label: "Smart-Casual Presentation & Client Dinner",
+    prompt: "Suggest an elevated smart-casual outfit with an unstructured charcoal blazer, fine knit, and clean sneakers.",
+    time: "2 min brief",
+  },
+  {
+    category: "Evening & Social",
+    label: "Modern Cocktail / Art Gallery Opening",
+    prompt: "Curate a contemporary evening look featuring tailored monochrome layers and Italian leather boots under $300.",
+    time: "Instant look",
+  },
+  {
+    category: "Capsule Wardrobe",
+    label: "Autumn 5-Piece Minimalist Capsule",
+    prompt: "Build a versatile 5-piece capsule wardrobe in neutral olive, charcoal, and warm ecru for trans-seasonal weather.",
+    time: "Wardrobe plan",
+  },
+  {
+    category: "Weekend Travel",
+    label: "Relaxed Off-Duty Travel & Brunch",
+    prompt: "Style an effortless weekend travel look with a relaxed overshirt, boxy organic tee, and comfortable loafers.",
+    time: "Staple pieces",
+  },
 ];
 
 function greeting() {
   const hour = new Date().getHours();
-  if (hour < 5) return "Working late";
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
 }
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  href,
-}: {
-  icon: typeof MessagesSquare;
-  label: string;
-  value: number;
-  href: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group rounded-2xl border border-border bg-card p-5 shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift"
-    >
-      <div className="flex items-center justify-between">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-sage-100 text-sage-700">
-          <Icon className="size-4.5" strokeWidth={1.75} />
-        </span>
-        <ArrowUpRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-      </div>
-      <p className="mt-4 font-display text-2xl font-semibold">{value}</p>
-      <p className="text-sm text-muted-foreground">{label}</p>
-    </Link>
-  );
-}
-
 function DashboardSkeleton() {
   return (
     <div className="space-y-8">
-      <div className="space-y-3">
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-32" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Skeleton className="h-72 lg:col-span-2" />
-        <Skeleton className="h-72" />
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-96 w-full" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Skeleton className="h-48" />
+        <Skeleton className="h-48" />
+        <Skeleton className="h-48" />
       </div>
     </div>
   );
@@ -92,9 +74,21 @@ export default function DashboardPage() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const summary = useDashboardSummary();
-  const profile = useStyleProfile();
-  const saveLook = useSaveLook();
+  const deleteLook = useDeleteSavedLook();
   const createSession = useCreateSession();
+
+  const handleStartWithPrompt = (promptText: string) => {
+    createSession.mutate(undefined, {
+      onSuccess: (data) => {
+        try {
+          sessionStorage.setItem(`pending_prompt_${data.session.id}`, promptText);
+        } catch {
+          // ignore
+        }
+        router.push(`/stylist/${data.session.id}`);
+      },
+    });
+  };
 
   const handleNewConversation = () => {
     createSession.mutate(undefined, {
@@ -105,7 +99,7 @@ export default function DashboardPage() {
   if (summary.isError) {
     return (
       <ErrorState
-        title="Couldn't load your dashboard"
+        title="Could not load your atelier dashboard"
         onRetry={() => summary.refetch()}
       />
     );
@@ -113,191 +107,259 @@ export default function DashboardPage() {
 
   if (summary.isPending || !summary.data) return <DashboardSkeleton />;
 
-  const { stats, recentSessions, recentSavedLooks } = summary.data;
-  const hasProfile = Boolean(profile.data?.styleProfile);
+  const { stats, recentSavedLooks } = summary.data;
   const firstName = user?.firstName ?? "there";
 
   return (
-    <div className="space-y-10">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <PageHeader
-          eyebrow={greeting()}
-          title={
-            <>
-              {firstName}, let's look{" "}
-              <span className="italic text-sage-600">sharp</span> today.
-            </>
-          }
-          description="Your stylist has been thinking about you. Here's what's happening."
-          actions={
-            <Button onClick={handleNewConversation} disabled={createSession.isPending}>
-              <Sparkles className="size-4" />
-              {createSession.isPending ? "Starting…" : "Ask your stylist"}
-            </Button>
-          }
-        />
-      </motion.div>
+    <div className="space-y-12">
+      {/* Top Header */}
+      <PageHeader
+        eyebrow={`${greeting()} · SARTORIAL BRIEFING`}
+        title={
+          <span>
+            Welcome, {firstName}. <span className="font-serif italic font-normal text-[#6B665F]">Your wardrobe intelligence is live.</span>
+          </span>
+        }
+        description="Your AI stylist is calibrated with your taste preferences, seasonal color harmonies, and budget profile."
+        actions={
+          <button
+            onClick={handleNewConversation}
+            disabled={createSession.isPending}
+            className="flex items-center gap-2 border border-[#141312] bg-[#141312] px-6 py-3 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-colors hover:bg-[#262422] disabled:opacity-50"
+          >
+            <Plus className="size-4" />
+            <span>{createSession.isPending ? "Connecting…" : "Consult Stylist"}</span>
+          </button>
+        }
+      />
 
-      {!hasProfile ? (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <Card className="overflow-hidden border-sage-200 bg-sage-50">
-            <CardContent className="flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-4">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sage-600 text-sage-50">
-                  <WandSparkles className="size-5" strokeWidth={1.75} />
-                </span>
-                <div>
-                  <h3 className="font-display text-lg font-semibold">
-                    Fine-tune your style profile
-                  </h3>
-                  <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
-                    Tell us your favorite colors, budget, and go-to occasions — every
-                    recommendation gets noticeably better.
-                  </p>
-                </div>
-              </div>
-              <Button asChild variant="default" className="shrink-0">
-                <Link href="/profile">Build my profile</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </motion.div>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard icon={MessagesSquare} label="Conversations" value={stats.sessions} href="/history" />
-        <StatCard icon={Shirt} label="Styled looks" value={stats.recommendations} href="/stylist" />
-        <StatCard icon={Heart} label="Saved looks" value={stats.savedLooks} href="/looks" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold">Recent conversations</h2>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/history">View all</Link>
-            </Button>
+      {/* Featured Editorial Look Specimen */}
+      <div className="border border-[#141312] bg-[#FAF8F5] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between border-b border-[#E5E0D8] pb-4 mb-6 gap-2">
+          <div className="flex items-center gap-2">
+            <span className="size-2 bg-[#141312]" />
+            <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#141312]">
+              DAILY CURATION SPECIMEN
+            </span>
           </div>
+          <span className="font-mono text-[11px] text-[#6B665F] uppercase">
+            CALIBRATED TO YOUR PROFILE
+          </span>
+        </div>
 
-          {recentSessions.length === 0 ? (
-            <EmptyState
-              icon={MessagesSquare}
-              title="No conversations yet"
-              description="Start chatting with your stylist — the first look is on us."
-              action={
-                <Button onClick={handleNewConversation} disabled={createSession.isPending}>
-                  <Sparkles className="size-4" />
-                  Start a conversation
-                </Button>
-              }
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Visual Curation */}
+          <div className="lg:col-span-5 border border-[#E5E0D8] bg-white p-4">
+            <LookVisual
+              colors={["#141312", "#5C5855", "#FAF8F5"]}
+              ratio="portrait"
+              interactive
             />
-          ) : (
-            <div className="space-y-2.5">
-              {recentSessions.map((session) => (
-                <Link
-                  key={session.id}
-                  href={`/stylist/${session.id}`}
-                  className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sand-100 text-sand-700">
-                    <MessagesSquare className="size-4.5" strokeWidth={1.75} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{session.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {session.lastMessageAt
-                        ? `Last message ${formatRelativeTime(session.lastMessageAt)}`
-                        : "New conversation"}
-                    </p>
-                  </div>
-                  <ArrowUpRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </Link>
-              ))}
+            <div className="mt-3 flex items-center justify-between border-t border-[#E5E0D8] pt-2 text-[11px] font-mono text-[#6B665F]">
+              <span>SPECIMEN #AT-2026</span>
+              <span className="text-[#141312] font-semibold">ALL-DAY VERSATILITY</span>
             </div>
-          )}
-        </div>
-
-        <div>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold">Quick starts</h2>
           </div>
-          <Card className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Ask your stylist
-            </p>
-            <div className="mt-3 space-y-2">
-              {SUGGESTED_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() =>
-                    router.push(`/stylist?prompt=${encodeURIComponent(prompt)}`)
-                  }
-                  className="w-full rounded-xl border border-border/70 bg-background/60 px-3.5 py-3 text-left text-sm leading-snug text-foreground transition-all duration-200 hover:border-sage-300 hover:bg-sage-50 hover:text-sage-900"
-                >
-                  {prompt}
-                </button>
-              ))}
+
+          {/* Editorial Specs Breakdown */}
+          <div className="lg:col-span-7 space-y-5">
+            <div>
+              <span className="inline-block border border-[#141312] px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#141312] mb-2">
+                TRANS-SEASONAL STAPLE
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#141312]">
+                Architectural Monochrome Tailoring
+              </h2>
+              <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#524F4A] font-sans">
+                Structured double-faced charcoal wool outerwear layered over a fine-gauge knit turtleneck, anchored with sharp pleated trousers and polished Chelsea boots.
+              </p>
             </div>
-            {recentSavedLooks.length > 0 ? (
-              <div className="mt-6 border-t border-border/70 pt-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  From your looks
-                </p>
-                <div className="mt-3 space-y-2">
-                  {recentSavedLooks.slice(0, 3).map((look) => (
-                    <Link
-                      key={look.id}
-                      href="/looks"
-                      className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-sand-50"
-                    >
-                      <span className="text-sm font-medium">{look.title}</span>
-                      <span className="ml-auto text-xs text-muted-foreground">
-                        {formatRelativeTime(look.createdAt)}
-                      </span>
-                    </Link>
-                  ))}
+
+            {/* Garment Composition List */}
+            <div className="border-t border-[#E5E0D8] pt-4">
+              <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C867D] mb-2.5">
+                Garment Composition:
+              </p>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between border-b border-[#E5E0D8]/60 pb-1.5">
+                  <span className="font-bold text-[#141312]">Outerwear</span>
+                  <span className="text-[#524F4A]">Unstructured Double-Faced Charcoal Overcoat</span>
+                </div>
+                <div className="flex justify-between border-b border-[#E5E0D8]/60 pb-1.5">
+                  <span className="font-bold text-[#141312]">Base Layer</span>
+                  <span className="text-[#524F4A]">Fine-Gauge Black Knit Turtleneck (100% Merino)</span>
+                </div>
+                <div className="flex justify-between border-b border-[#E5E0D8]/60 pb-1.5">
+                  <span className="font-bold text-[#141312]">Trousers</span>
+                  <span className="text-[#524F4A]">Pleated Relaxed-Taper Dark Grey Trousers</span>
+                </div>
+                <div className="flex justify-between border-b border-[#E5E0D8]/60 pb-1.5">
+                  <span className="font-bold text-[#141312]">Footwear</span>
+                  <span className="text-[#524F4A]">Black Box-Calf Leather Chelsea Boots</span>
                 </div>
               </div>
-            ) : null}
-          </Card>
+            </div>
+
+            {/* Action Triggers */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                onClick={() => handleStartWithPrompt("Style an outfit inspired by today's Architectural Monochrome Tailoring")}
+                disabled={createSession.isPending}
+                className="flex items-center gap-2 border border-[#141312] bg-[#141312] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#FAF8F5] transition-colors hover:bg-[#262422]"
+              >
+                <Sparkles className="size-3.5" />
+                <span>Style With This Concept</span>
+              </button>
+              <Link
+                href="/looks"
+                className="border border-[#141312] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#141312] transition-colors hover:bg-[#141312] hover:text-[#FAF8F5]"
+              >
+                Browse Saved Looks
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 
-      {summary.data.recentRecommendations.length > 0 ? (
-        <div>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold">Recently styled for you</h2>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/stylist">Ask for more</Link>
-            </Button>
+      {/* Wardrobe Metrics Grid */}
+      <div>
+        <div className="flex items-center justify-between border-b border-[#E5E0D8] pb-3 mb-6">
+          <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#141312]">
+            WARDROBE ACTIVITY OVERVIEW
+          </h3>
+          <span className="text-[11px] font-mono text-[#6B665F]">REAL-TIME SYNC</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-l border-[#E5E0D8]">
+          <Link
+            href="/history"
+            className="group border-r border-b border-[#E5E0D8] bg-[#FAF8F5] p-6 transition-colors hover:bg-[#F2ECE1]"
+          >
+            <div className="flex items-center justify-between text-xs text-[#6B665F]">
+              <span className="font-mono uppercase font-bold text-[10px]">Styling Sessions</span>
+              <MessagesSquare className="size-4 text-[#141312]" />
+            </div>
+            <p className="mt-4 font-display text-4xl font-bold text-[#141312]">{stats.sessions}</p>
+            <p className="mt-2 text-xs text-[#6B665F] group-hover:text-[#141312] flex items-center gap-1">
+              <span>View consultation history</span>
+              <ArrowRight className="size-3 transition-transform group-hover:translate-x-1" />
+            </p>
+          </Link>
+
+          <Link
+            href="/stylist"
+            className="group border-r border-b border-[#E5E0D8] bg-[#FAF8F5] p-6 transition-colors hover:bg-[#F2ECE1]"
+          >
+            <div className="flex items-center justify-between text-xs text-[#6B665F]">
+              <span className="font-mono uppercase font-bold text-[10px]">Curated Recommendations</span>
+              <Shirt className="size-4 text-[#141312]" />
+            </div>
+            <p className="mt-4 font-display text-4xl font-bold text-[#141312]">{stats.recommendations}</p>
+            <p className="mt-2 text-xs text-[#6B665F] group-hover:text-[#141312] flex items-center gap-1">
+              <span>Open AI stylist workspace</span>
+              <ArrowRight className="size-3 transition-transform group-hover:translate-x-1" />
+            </p>
+          </Link>
+
+          <Link
+            href="/looks"
+            className="group border-r border-b border-[#E5E0D8] bg-[#FAF8F5] p-6 transition-colors hover:bg-[#F2ECE1]"
+          >
+            <div className="flex items-center justify-between text-xs text-[#6B665F]">
+              <span className="font-mono uppercase font-bold text-[10px]">Saved in Wardrobe</span>
+              <Heart className="size-4 text-[#141312]" />
+            </div>
+            <p className="mt-4 font-display text-4xl font-bold text-[#141312]">{stats.savedLooks}</p>
+            <p className="mt-2 text-xs text-[#6B665F] group-hover:text-[#141312] flex items-center gap-1">
+              <span>Open digital lookbook</span>
+              <ArrowRight className="size-3 transition-transform group-hover:translate-x-1" />
+            </p>
+          </Link>
+        </div>
+      </div>
+
+      {/* Consultation Brief Launchers */}
+      <div>
+        <div className="flex items-center justify-between border-b border-[#E5E0D8] pb-3 mb-6">
+          <div className="flex items-center gap-2">
+            <Compass className="size-4 text-[#141312]" />
+            <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#141312]">
+              INSTANT CONSULTATION BRIEFS
+            </h3>
           </div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {summary.data.recentRecommendations.map((recommendation) => (
-              <RecommendationCard
-                key={recommendation.id}
-                recommendation={recommendation}
-                compact
-                onSave={(rec) => saveLook.mutate(rec.id)}
-                saving={saveLook.isPending}
-                onOpen={(rec) =>
-                  rec.sessionId
-                    ? router.push(`/stylist/${rec.sessionId}`)
-                    : router.push("/stylist")
-                }
+          <span className="text-[11px] font-mono text-[#6B665F]">SELECT TO LAUNCH</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[#E5E0D8]">
+          {CONSULTATION_BRIEFS.map((brief) => (
+            <button
+              key={brief.label}
+              type="button"
+              onClick={() => handleStartWithPrompt(brief.prompt)}
+              disabled={createSession.isPending}
+              className="group text-left border-r border-b border-[#E5E0D8] bg-[#FAF8F5] p-6 flex flex-col justify-between transition-colors hover:bg-[#F2ECE1] disabled:opacity-50"
+            >
+              <div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C867D] block mb-2">
+                  {brief.category}
+                </span>
+                <h4 className="font-display text-base font-bold text-[#141312] group-hover:underline">
+                  {brief.label}
+                </h4>
+              </div>
+
+              <div className="mt-6 border-t border-[#E5E0D8]/60 pt-3 flex items-center justify-between text-xs text-[#6B665F]">
+                <span>{brief.time}</span>
+                <ArrowRight className="size-3.5 text-[#141312] transition-transform group-hover:translate-x-1" />
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Recent Wardrobe Highlights */}
+      <div>
+        <div className="flex items-center justify-between border-b border-[#E5E0D8] pb-3 mb-6">
+          <div className="flex items-center gap-2">
+            <Bookmark className="size-4 text-[#141312]" />
+            <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#141312]">
+              RECENT WARDROBE SAVES
+            </h3>
+          </div>
+          <Link
+            href="/looks"
+            className="text-xs font-bold uppercase tracking-wider text-[#141312] hover:underline"
+          >
+            View All ({recentSavedLooks.length})
+          </Link>
+        </div>
+
+        {recentSavedLooks.length === 0 ? (
+          <div className="border border-[#E5E0D8] bg-[#FAF8F5] p-10 text-center">
+            <Heart className="size-8 text-[#8C867D] mx-auto mb-3" />
+            <h4 className="font-display text-lg font-bold text-[#141312]">Your lookbook is empty</h4>
+            <p className="mt-1 max-w-sm mx-auto text-xs text-[#524F4A]">
+              When your AI stylist generates an outfit you love, click the save button to build your personal lookbook.
+            </p>
+            <button
+              onClick={handleNewConversation}
+              className="mt-6 border border-[#141312] bg-[#141312] px-6 py-2.5 text-xs font-bold uppercase tracking-widest text-[#FAF8F5]"
+            >
+              Start Styling Now
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {recentSavedLooks.slice(0, 3).map((look) => (
+              <LookCard
+                key={look.id}
+                look={look}
+                onDelete={(id) => deleteLook.mutate(id)}
               />
             ))}
           </div>
-        </div>
-      ) : null}
+        )}
+      </div>
     </div>
   );
 }

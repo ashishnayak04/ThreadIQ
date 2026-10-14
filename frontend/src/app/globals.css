@@ -2,77 +2,60 @@
 @import "../styles/tw-animate.css";
 
 /* ---------------------------------------------------------------------------
-   ThreadIQ Design Tokens — "Warm Editorial Minimalism"
-   Warm neutrals (no pure white, no pitch black) + a single deep-sage accent.
+   ThreadIQ Design Tokens — "Atelier Minimalist / Obsidian & Chalk"
+   Warm archival chalk foundation, deep obsidian ink, razor-sharp 1px hairlines.
+   Zero gradients. Zero glow effects. High-editorial tension.
 --------------------------------------------------------------------------- */
 
 :root {
-  --background: #f7f4ef;
-  --foreground: #241f19;
+  --background: #faf8f5;
+  --foreground: #141312;
 
-  --card: #fcfaf6;
-  --card-foreground: #241f19;
+  --card: #ffffff;
+  --card-foreground: #141312;
 
-  --popover: #fcfaf6;
-  --popover-foreground: #241f19;
+  --popover: #faf8f5;
+  --popover-foreground: #141312;
 
-  --primary: #5b6b50;
-  --primary-foreground: #fbfaf5;
+  --primary: #141312;
+  --primary-foreground: #faf8f5;
 
-  --secondary: #eae6dc;
-  --secondary-foreground: #3d372e;
+  --secondary: #f2ece1;
+  --secondary-foreground: #141312;
 
-  --muted: #f0ece4;
-  --muted-foreground: #7a7063;
+  --muted: #f1ebdF;
+  --muted-foreground: #6b665f;
 
-  --accent: #edf0e7;
-  --accent-foreground: #47563e;
+  --accent: #ebe5d8;
+  --accent-foreground: #141312;
 
-  --destructive: #b4553b;
-  --destructive-foreground: #fbfaf5;
+  --destructive: #9e2a1b;
+  --destructive-foreground: #faf8f5;
 
-  --border: #e6ded2;
-  --input: #ddd3c4;
-  --ring: #8a9b7e;
+  --border: #e5e0d8;
+  --input: #e5e0d8;
+  --ring: #141312;
 
-  --gold: #b08a3e;
+  /* Architectural Hairlines & Charcoal Ink */
+  --ink-950: #0a0a09;
+  --ink-900: #141312;
+  --ink-800: #262422;
+  --ink-700: #3d3a36;
+  --ink-600: #524f4a;
+  --ink-500: #6b665f;
+  --ink-400: #8c867d;
+  --ink-300: #b0aaa0;
+  --ink-200: #d4cec5;
+  --ink-100: #e5e0d8;
+  --ink-50: #faf8f5;
 
-  /* Sage scale — quiet, nature-adjacent accent ramp */
-  --sage-50: #f4f6f0;
-  --sage-100: #e7ebe0;
-  --sage-200: #d0d8c4;
-  --sage-300: #b0bfa1;
-  --sage-400: #8ea37d;
-  --sage-500: #72895f;
-  --sage-600: #5b6b50;
-  --sage-700: #485641;
-  --sage-800: #3a4436;
-  --sage-900: #30382d;
-  --sage-950: #1c211b;
-
-  /* Sand scale — warm neutral ramp for surfaces & text */
-  --sand-50: #fbf9f5;
-  --sand-100: #f7f4ef;
-  --sand-200: #ede8df;
-  --sand-300: #ded5c8;
-  --sand-400: #c4b8a7;
-  --sand-500: #a99c88;
-  --sand-600: #8a7f70;
-  --sand-700: #6b6255;
-  --sand-800: #4d463c;
-  --sand-900: #2e2923;
-  --sand-950: #1a1713;
-
-  --shadow-card: 0 1px 2px rgba(46, 41, 35, 0.04), 0 1px 3px rgba(46, 41, 35, 0.04);
-  --shadow-lift: 0 2px 4px rgba(46, 41, 35, 0.05), 0 12px 32px rgba(46, 41, 35, 0.08);
-  --shadow-pop: 0 4px 12px rgba(46, 41, 35, 0.1), 0 24px 56px rgba(46, 41, 35, 0.14);
-
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 2rem;
+  /* Sharp architectural corners */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
   --radius-full: 9999px;
 }
 
@@ -96,38 +79,21 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-gold: var(--gold);
 
-  --color-sage-50: var(--sage-50);
-  --color-sage-100: var(--sage-100);
-  --color-sage-200: var(--sage-200);
-  --color-sage-300: var(--sage-300);
-  --color-sage-400: var(--sage-400);
-  --color-sage-500: var(--sage-500);
-  --color-sage-600: var(--sage-600);
-  --color-sage-700: var(--sage-700);
-  --color-sage-800: var(--sage-800);
-  --color-sage-900: var(--sage-900);
-  --color-sage-950: var(--sage-950);
-
-  --color-sand-50: var(--sand-50);
-  --color-sand-100: var(--sand-100);
-  --color-sand-200: var(--sand-200);
-  --color-sand-300: var(--sand-300);
-  --color-sand-400: var(--sand-400);
-  --color-sand-500: var(--sand-500);
-  --color-sand-600: var(--sand-600);
-  --color-sand-700: var(--sand-700);
-  --color-sand-800: var(--sand-800);
-  --color-sand-900: var(--sand-900);
-  --color-sand-950: var(--sand-950);
+  --color-ink-950: var(--ink-950);
+  --color-ink-900: var(--ink-900);
+  --color-ink-800: var(--ink-800);
+  --color-ink-700: var(--ink-700);
+  --color-ink-600: var(--ink-600);
+  --color-ink-500: var(--ink-500);
+  --color-ink-400: var(--ink-400);
+  --color-ink-300: var(--ink-300);
+  --color-ink-200: var(--ink-200);
+  --color-ink-100: var(--ink-100);
+  --color-ink-50: var(--ink-50);
 
   --font-sans: var(--font-sans-body);
   --font-display: var(--font-display-serif);
-
-  --shadow-card: var(--shadow-card);
-  --shadow-lift: var(--shadow-lift);
-  --shadow-pop: var(--shadow-pop);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -145,6 +111,7 @@
 
   html {
     scroll-behavior: smooth;
+    background-color: var(--background);
   }
 
   body {
@@ -156,25 +123,25 @@
   }
 
   ::selection {
-    background-color: var(--sage-200);
-    color: var(--sage-900);
+    background-color: #141312;
+    color: #faf8f5;
   }
 
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 1px solid #141312;
     outline-offset: 2px;
   }
 
-  /* Quiet, warm scrollbars */
+  /* Refined quiet scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--sand-300) transparent;
+    scrollbar-color: #d4cec5 transparent;
   }
 }
 
 @layer utilities {
   .font-display {
-    font-family: var(--font-display-serif), ui-serif, Georgia, serif;
+    font-family: var(--font-display-serif), "Bodoni Moda", "Playfair Display", Georgia, serif;
   }
 
   .text-balance {
@@ -193,23 +160,32 @@
     display: none;
   }
 
-  .animate-shimmer {
-    background: linear-gradient(
-      100deg,
-      transparent 20%,
-      rgba(247, 244, 239, 0.7) 50%,
-      transparent 80%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.6s ease-in-out infinite;
+  .label-caps {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
   }
 
-  @keyframes shimmer {
-    0% {
-      background-position: 200% 0;
-    }
-    100% {
-      background-position: -200% 0;
-    }
+  .hairline-border {
+    border: 1px solid var(--border);
+  }
+
+  .hairline-b {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hairline-t {
+    border-top: 1px solid var(--border);
+  }
+
+  .hairline-r {
+    border-right: 1px solid var(--border);
+  }
+
+  .hairline-l {
+    border-left: 1px solid var(--border);
   }
 }
+

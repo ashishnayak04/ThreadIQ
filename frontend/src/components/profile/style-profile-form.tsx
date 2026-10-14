@@ -2,13 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Shirt, Sparkles, Trash2 } from "lucide-react";
+import { Check, Loader2, Sparkles, Trash2 } from "lucide-react";
 
 import { ChipField } from "@/components/profile/chip-field";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -104,15 +100,15 @@ export function StyleProfileForm({ profile }: { profile: StyleProfile | null }) 
   const save = () => {
     setError(null);
 
-    if (!draft.gender) return setError("Please pick a gender so we can tailor suggestions.");
-    if (!draft.ageGroup) return setError("Please choose your age group.");
-    if (!draft.budget) return setError("Please choose a budget range.");
+    if (!draft.gender) return setError("Please select a gender preference.");
+    if (!draft.ageGroup) return setError("Please select your age bracket.");
+    if (!draft.budget) return setError("Please select your budget bracket.");
 
     let heightCm: number | null = null;
     if (draft.heightCm.trim()) {
       heightCm = Number(draft.heightCm);
       if (!Number.isFinite(heightCm) || heightCm < 80 || heightCm > 250) {
-        return setError("Height should be a number between 80 and 250 cm.");
+        return setError("Height must be a valid number between 80 and 250 cm.");
       }
     }
 
@@ -137,78 +133,95 @@ export function StyleProfileForm({ profile }: { profile: StyleProfile | null }) 
   const pct = completeness(draft);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>About you</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="gender">Gender</Label>
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
+      {/* Left Column: Calibration Form */}
+      <div className="lg:col-span-8 space-y-8">
+        {/* Basic Dimensions */}
+        <div className="border border-[#E5E0D8] bg-[#FAF8F5] p-6 sm:p-8">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-[#141312] border-b border-[#E5E0D8] pb-3 mb-6">
+            [01] PHYSICAL &amp; DEMOGRAPHIC ATTRIBUTES
+          </h2>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="gender" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+                Gender Fit
+              </label>
               <Select value={draft.gender || undefined} onValueChange={(v) => set("gender", v)}>
-                <SelectTrigger id="gender">
+                <SelectTrigger id="gender" className="h-10 border-[#E5E0D8] bg-[#FAF8F5] rounded-none">
                   <SelectValue placeholder="Select…" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-[#FAF8F5] border-[#E5E0D8] rounded-none">
                   {GENDER_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
+                    <SelectItem key={o.value} value={o.value} className="text-xs">
                       {o.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="age-group">Age group</Label>
+
+            <div className="space-y-1.5">
+              <label htmlFor="age-group" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+                Age Bracket
+              </label>
               <Select value={draft.ageGroup || undefined} onValueChange={(v) => set("ageGroup", v)}>
-                <SelectTrigger id="age-group">
+                <SelectTrigger id="age-group" className="h-10 border-[#E5E0D8] bg-[#FAF8F5] rounded-none">
                   <SelectValue placeholder="Select…" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-[#FAF8F5] border-[#E5E0D8] rounded-none">
                   {AGE_GROUP_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
+                    <SelectItem key={o.value} value={o.value} className="text-xs">
                       {o.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="body-type">Body type</Label>
+
+            <div className="space-y-1.5">
+              <label htmlFor="body-type" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+                Body Silhouette
+              </label>
               <Select value={draft.bodyType || undefined} onValueChange={(v) => set("bodyType", v)}>
-                <SelectTrigger id="body-type">
+                <SelectTrigger id="body-type" className="h-10 border-[#E5E0D8] bg-[#FAF8F5] rounded-none">
                   <SelectValue placeholder="Optional" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-[#FAF8F5] border-[#E5E0D8] rounded-none">
                   {BODY_TYPE_SUGGESTIONS.map((b) => (
-                    <SelectItem key={b} value={b}>
+                    <SelectItem key={b} value={b} className="text-xs">
                       {b}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="height">Height (cm)</Label>
-              <Input
+
+            <div className="space-y-1.5">
+              <label htmlFor="height" className="text-xs font-mono font-bold uppercase tracking-wider text-[#141312]">
+                Height (cm)
+              </label>
+              <input
                 id="height"
                 type="number"
                 min={80}
                 max={250}
-                placeholder="Optional — e.g. 175"
+                placeholder="e.g. 175"
                 value={draft.heightCm}
                 onChange={(e) => set("heightCm", e.target.value)}
+                className="h-10 w-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 text-xs text-[#141312] placeholder:text-[#8C867D] focus:border-[#141312] focus:outline-none"
               />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Budget</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* Budget Brackets */}
+        <div className="border border-[#E5E0D8] bg-[#FAF8F5] p-6 sm:p-8">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-[#141312] border-b border-[#E5E0D8] pb-3 mb-6">
+            [02] SPENDING &amp; BUDGET CALIBRATION
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {BUDGET_OPTIONS.map((o) => {
               const active = draft.budget === o.value;
               return (
@@ -217,164 +230,152 @@ export function StyleProfileForm({ profile }: { profile: StyleProfile | null }) 
                   type="button"
                   onClick={() => set("budget", o.value)}
                   className={cn(
-                    "rounded-2xl border p-4 text-left transition-all duration-200",
+                    "border p-4 text-left transition-colors flex flex-col justify-between",
                     active
-                      ? "border-sage-600 bg-sage-50 shadow-card"
-                      : "border-border bg-background/50 hover:border-sage-300 hover:bg-sage-50/50",
+                      ? "border-[#141312] bg-[#141312] text-[#FAF8F5]"
+                      : "border-[#E5E0D8] bg-[#FAF8F5] text-[#141312] hover:border-[#141312]",
                   )}
                 >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold">{o.label}</p>
-                    {active ? <Check className="size-4 text-sage-600" /> : null}
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold uppercase tracking-wider">{o.label}</p>
+                      {active ? <Check className="size-3.5" /> : null}
+                    </div>
+                    <p className={cn("mt-1.5 text-xs", active ? "text-[#D6D0C5]" : "text-[#524F4A]")}>
+                      {o.hint}
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{o.hint}</p>
-                  <p className="mt-2 text-[11px] font-medium text-sage-700">{PRICE_CAP[o.value]}</p>
+                  <p className={cn("mt-3 text-[10px] font-mono font-bold uppercase", active ? "text-[#FAF8F5]" : "text-[#8C867D]")}>
+                    {PRICE_CAP[o.value]}
+                  </p>
                 </button>
               );
             })}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Your taste</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-7">
+        {/* Aesthetics & Colors */}
+        <div className="border border-[#E5E0D8] bg-[#FAF8F5] p-6 sm:p-8 space-y-7">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-[#141312] border-b border-[#E5E0D8] pb-3">
+            [03] SARTORIAL TASTE &amp; COLOR MATRIX
+          </h2>
+
+          <ChipField
+            label="Preferred Style Archetypes"
+            description="The aesthetics you gravitate toward most."
+            options={[...STYLE_SUGGESTIONS]}
+            selected={draft.preferredStyles}
+            onChange={(v) => set("preferredStyles", v)}
+            allowCustom
+          />
+
+          <div className="border-t border-[#E5E0D8] pt-6">
             <ChipField
-              label="Preferred styles"
-              description="The aesthetics you gravitate toward most."
-              options={[...STYLE_SUGGESTIONS]}
-              selected={draft.preferredStyles}
-              onChange={(v) => set("preferredStyles", v)}
-              allowCustom
-            />
-            <ChipField
-              label="Favorite colors"
-              description="Colors you love wearing — used in every outfit we build."
+              label="Favorite Color Palette"
+              description="Colors you love wearing — harmonized across all recommendations."
               options={[...COLOR_SUGGESTIONS]}
               selected={draft.favoriteColors}
               onChange={(v) => set("favoriteColors", v)}
               swatches
             />
+          </div>
+
+          <div className="border-t border-[#E5E0D8] pt-6">
             <ChipField
-              label="Occasions"
+              label="Occasions & Settings"
               description="Where you need to look great most often."
               options={[...OCCASION_SUGGESTIONS]}
               selected={draft.occasionPreferences}
               onChange={(v) => set("occasionPreferences", v)}
               allowCustom
             />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardContent className="space-y-3 p-6">
-            {error ? (
-              <p className="text-sm font-medium text-destructive">{error}</p>
-            ) : null}
-            <Button onClick={save} disabled={isSaving} className="w-full sm:w-auto">
+        {/* Submit & Error */}
+        <div className="border border-[#E5E0D8] bg-[#FAF8F5] p-6 sm:p-8 space-y-4">
+          {error ? (
+            <p className="text-xs font-mono font-bold text-[#9E2A1B]">{error}</p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <button
+              onClick={save}
+              disabled={isSaving}
+              className="flex items-center gap-2 border border-[#141312] bg-[#141312] px-8 py-3 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-colors hover:bg-[#262422] disabled:opacity-50"
+            >
               {isSaving ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Saving…
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Saving Profile…</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="size-4" />
-                  Save style profile
+                  <Sparkles className="size-3.5" />
+                  <span>Save Style Profile</span>
                 </>
               )}
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              Your stylist uses this profile with every request. You can change it anytime.
-            </p>
-          </CardContent>
-        </Card>
+            </button>
 
-        {profile ? (
-          <div className="flex justify-end">
-            <DeleteProfileDialog onConfirm={() => remove.mutate()} pending={remove.isPending} />
+            {profile ? (
+              <DeleteProfileDialog onConfirm={() => remove.mutate()} pending={remove.isPending} />
+            ) : null}
           </div>
-        ) : null}
+        </div>
       </div>
 
-      <div className="lg:sticky lg:top-10 lg:self-start">
-        <Card className="overflow-hidden">
-          <div className="h-1.5 w-full bg-sand-100">
-            <div
-              className="h-full rounded-r-full bg-sage-500 transition-all duration-500"
-              style={{ width: `${pct}%` }}
-            />
+      {/* Right Column: Profile Strength Sidebar */}
+      <div className="lg:col-span-4 lg:sticky lg:top-10">
+        <div className="border border-[#141312] bg-[#FAF8F5] p-6">
+          <div className="border-b border-[#E5E0D8] pb-4 mb-5">
+            <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#8C867D]">
+              PROFILE CALIBRATION
+            </p>
+            <p className="font-display text-3xl font-bold text-[#141312] mt-1">{pct}%</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#524F4A] font-sans">
+              {pct === 100
+                ? "Full calibration active. Your stylist uses this for every brief."
+                : "Complete all categories for precision tailoring."}
+            </p>
           </div>
-          <CardContent className="space-y-5 p-6">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                Profile strength
-              </p>
-              <p className="mt-1 font-display text-3xl font-semibold text-sage-700">{pct}%</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {pct === 100
-                  ? "Perfect. Your stylist is fully tuned to you."
-                  : "The more you share, the better every recommendation fits."}
-              </p>
-            </div>
 
-            <div className="space-y-3 border-t border-border pt-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                What ThreadIQ knows
-              </p>
-              <SummaryRow
-                label="Gender"
-                value={draft.gender ? GENDER_OPTIONS.find((o) => o.value === draft.gender)?.label ?? "—" : "—"}
-              />
-              <SummaryRow
-                label="Age group"
-                value={draft.ageGroup ? AGE_GROUP_OPTIONS.find((o) => o.value === draft.ageGroup)?.label ?? "—" : "—"}
-              />
-              <SummaryRow
-                label="Budget"
-                value={draft.budget ? BUDGET_OPTIONS.find((o) => o.value === draft.budget)?.label ?? "—" : "—"}
-              />
-              <SummaryRow label="Styles" value={draft.preferredStyles.length ? `${draft.preferredStyles.length} selected` : "—"} />
-              <SummaryRow label="Occasions" value={draft.occasionPreferences.length ? `${draft.occasionPreferences.length} selected` : "—"} />
+          <div className="space-y-3 text-xs">
+            <SummaryRow
+              label="Gender"
+              value={draft.gender ? GENDER_OPTIONS.find((o) => o.value === draft.gender)?.label ?? "—" : "—"}
+            />
+            <SummaryRow
+              label="Age Bracket"
+              value={draft.ageGroup ? AGE_GROUP_OPTIONS.find((o) => o.value === draft.ageGroup)?.label ?? "—" : "—"}
+            />
+            <SummaryRow
+              label="Budget Bracket"
+              value={draft.budget ? BUDGET_OPTIONS.find((o) => o.value === draft.budget)?.label ?? "—" : "—"}
+            />
+            <SummaryRow label="Styles" value={draft.preferredStyles.length ? `${draft.preferredStyles.length} selected` : "—"} />
+            <SummaryRow label="Occasions" value={draft.occasionPreferences.length ? `${draft.occasionPreferences.length} selected` : "—"} />
 
-              <div>
-                <p className="text-sm text-muted-foreground">Colors</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {draft.favoriteColors.length === 0 ? (
-                    <span className="text-sm text-muted-foreground/60">—</span>
-                  ) : (
-                    draft.favoriteColors.slice(0, 8).map((c) => (
-                      <span
-                        key={c}
-                        title={c}
-                        className="size-6 rounded-full ring-1 ring-black/10"
-                        style={{ backgroundColor: colorToHex(c) }}
-                      />
-                    ))
-                  )}
-                  {draft.favoriteColors.length > 8 ? (
-                    <span className="self-center text-xs text-muted-foreground">
-                      +{draft.favoriteColors.length - 8}
-                    </span>
-                  ) : null}
-                </div>
+            <div className="pt-2 border-t border-[#E5E0D8]">
+              <p className="text-[10px] font-mono uppercase text-[#8C867D] mb-2 font-bold">
+                Selected Colors ({draft.favoriteColors.length}):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {draft.favoriteColors.length === 0 ? (
+                  <span className="text-xs text-[#8C867D]">—</span>
+                ) : (
+                  draft.favoriteColors.map((c) => (
+                    <span
+                      key={c}
+                      title={c}
+                      className="size-5 border border-black/20"
+                      style={{ backgroundColor: colorToHex(c) }}
+                    />
+                  ))
+                )}
               </div>
-
-              {draft.heightCm ? (
-                <SummaryRow label="Height" value={`${draft.heightCm} cm`} />
-              ) : null}
-              {draft.bodyType ? <SummaryRow label="Body type" value={draft.bodyType} /> : null}
             </div>
-
-            <div className="flex items-start gap-3 rounded-xl bg-sage-50 p-4">
-              <Shirt className="mt-0.5 size-4 shrink-0 text-sage-700" />
-              <p className="text-xs leading-relaxed text-sage-900">
-                Recommendations respect your budget, colors, and occasions — no generic filler.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -382,9 +383,9 @@ export function StyleProfileForm({ profile }: { profile: StyleProfile | null }) 
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium text-foreground">{value}</span>
+    <div className="flex items-center justify-between gap-4 border-b border-[#E5E0D8]/60 pb-2">
+      <span className="text-[#6B665F]">{label}</span>
+      <span className="font-semibold text-[#141312] truncate max-w-[140px]">{value}</span>
     </div>
   );
 }
@@ -393,27 +394,33 @@ function DeleteProfileDialog({ onConfirm, pending }: { onConfirm: () => void; pe
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
-          <Trash2 className="size-4" />
-          Delete style profile
-        </Button>
+        <button className="text-xs font-mono uppercase text-[#9E2A1B] hover:underline flex items-center gap-1.5">
+          <Trash2 className="size-3.5" />
+          <span>Reset Profile</span>
+        </button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm bg-[#FAF8F5] border border-[#141312] p-6 rounded-none">
         <DialogHeader>
-          <DialogTitle>Delete your style profile?</DialogTitle>
-          <DialogDescription>
-            Your preferences will be cleared. You can rebuild it any time — nothing else is
-            affected.
+          <DialogTitle className="font-display text-lg font-bold text-[#141312]">
+            Reset Style Profile?
+          </DialogTitle>
+          <DialogDescription className="text-xs text-[#524F4A] leading-relaxed">
+            Your saved style calibration will be cleared. You can re-calibrate anytime.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter>
+        <DialogFooter className="mt-4 gap-2">
           <DialogTrigger asChild>
-            <Button variant="ghost">Cancel</Button>
+            <button className="border border-[#E5E0D8] px-4 py-2 text-xs font-bold uppercase">
+              Cancel
+            </button>
           </DialogTrigger>
-          <Button variant="destructive" onClick={onConfirm} disabled={pending}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-            Delete
-          </Button>
+          <button
+            onClick={onConfirm}
+            disabled={pending}
+            className="border border-[#9E2A1B] bg-[#9E2A1B] text-white px-4 py-2 text-xs font-bold uppercase disabled:opacity-50"
+          >
+            {pending ? "Resetting…" : "Confirm Reset"}
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

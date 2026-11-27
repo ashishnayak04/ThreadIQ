@@ -1,4 +1,4 @@
-"""Schemas for camera body scanning and occasion outfit suggestions."""
+"""Schemas for camera body scanning, garment cutout, and occasion outfit suggestions."""
 
 from __future__ import annotations
 
@@ -16,12 +16,23 @@ HairStyle = Literal["short", "medium", "long"]
 FramingType = Literal["full-body", "upper-body", "portrait"]
 
 
+class PoseLandmarksInput(BaseModel):
+    shoulder_width_norm: float = Field(gt=0.0, le=1.0)
+    hip_width_norm: float = Field(gt=0.0, le=1.0)
+    torso_height_norm: float = Field(gt=0.0, le=1.0)
+    leg_height_norm: float = Field(default=0.0, ge=0.0, le=1.0)
+    has_full_body: bool = False
+
+
 class BodySpecs(BaseModel):
     body_build: BodyBuild = "regular"
     estimated_size: ClothingSize = "M"
     shoulder_ratio: float = Field(default=1.12, ge=0.5, le=2.5)
     shoulder_width_label: ShoulderLabel = "balanced"
     height_profile: HeightProfile = "average"
+    height_cm: int | None = Field(default=None, ge=120, le=230)
+    estimated_shoulder_cm: float | None = Field(default=None, ge=30.0, le=70.0)
+    estimated_chest_cm: float | None = Field(default=None, ge=65.0, le=150.0)
     skin_tone: SkinTone = "medium"
     hair_color: HairColor = "dark-brown"
     hair_style: HairStyle = "short"
@@ -32,11 +43,13 @@ class BodySpecs(BaseModel):
 
 class BodyScanRequest(BaseModel):
     image_base64: str = Field(min_length=32, description="Base64 or data-URI encoded camera frame")
+    height_cm: int | None = Field(default=None, ge=120, le=230)
+    pose_landmarks: PoseLandmarksInput | None = None
 
 
 class BodyScanResponse(BaseModel):
     specs: BodySpecs
-    analyzer: str = "opencv+vision"
+    analyzer: str = "mediapipe-pose+vision"
 
 
 class OutfitSuggestRequest(BaseModel):
@@ -57,9 +70,8 @@ class OutfitSuggestion(BaseModel):
     estimated_price_tier: str
 
 
-class OutfitSuggestResponse(BaseModel):
-    outfits: list[OutfitSuggestion]
-    occasion: str
+class GarmentCutoutRequest(BaseModel):
+    image_url: str = Field(min_length=8, max_length=2048)
 
 
 class StudioApiSuccess(BaseModel):

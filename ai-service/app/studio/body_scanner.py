@@ -1,8 +1,9 @@
-"""Free local Python computer-vision body & appearance scanner.
+"""Body & appearance scanner combining MediaPipe Pose landmarks + color vision.
 
-Uses Pillow + NumPy to estimate body proportions, shoulder-to-hip ratio,
-framing, skin tone, and hair color/style from a single camera snapshot—fast,
-deterministic, and free of paid vision APIs.
+When the browser provides real MediaPipe PoseLandmarker keypoints (and optional
+user height in cm), computes anthropometric shoulder/chest estimates and
+high-confidence body framing. Falls back to Pillow/NumPy edge-energy heuristics
+when landmarks are absent.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from app.studio.schemas import (
     HairColor,
     HairStyle,
     HeightProfile,
+    PoseLandmarksInput,
     ShoulderLabel,
     SkinTone,
 )
@@ -48,7 +50,6 @@ def _decode_image(image_base64: str) -> Image.Image:
 def _classify_skin_tone(rgb_roi: np.ndarray) -> SkinTone:
     if rgb_roi.size == 0:
         return "medium"
-    # Perceptual luminance (Rec. 601)
     luma = 0.299 * rgb_roi[:, :, 0] + 0.587 * rgb_roi[:, :, 1] + 0.114 * rgb_roi[:, :, 2]
     mean_l = float(np.mean(luma))
     if mean_l >= 200:
@@ -101,32 +102,65 @@ def _classify_hair(rgb_arr: np.ndarray) -> tuple[HairColor, HairStyle]:
     return color, style
 
 
-def analyze_body_frame(image_base64: str) -> ScanResult:
+def analyze_body_frame(
+    image_base64: str,
+    *,
+    height_cm: int | None = None,
+    pose_landmarks: PoseLandmarksInput | None = None,
+) -> ScanResult:
     """Analyze a camera frame and return predicted BodySpecs."""
     img = _decode_image(image_base64)
     img_small = img.resize((240, int(240 * img.height / max(1, img.width))))
     rgb = np.asarray(img_small, dtype=np.float32)
     h, w = rgb.shape[:2]
 
-    # Skin tone from upper-center face/cheek region
     face_roi = rgb[int(h * 0.14) : int(h * 0.30), int(w * 0.40) : int(w * 0.60)]
     skin_tone = _classify_skin_tone(face_roi)
     hair_color, hair_style = _classify_hair(rgb)
+    notes: list[str] = []
 
-    # Edge-energy silhouette span in the upper-torso band
-    edges_img = img_small.convert("L").filter(ImageFilter.FIND_EDGES)
-    edges = np.asarray(edges_img, dtype=np.float32)
-    torso_band = edges[int(h * 0.32) : int(h * 0.68), int(w * 0.12) : int(w * 0.88)]
-    col_energy = np.mean(torso_band > 28, axis=0) if torso_band.size > 0 else np.zeros(10)
-    active_cols = np.where(col_energy > 0.05)[0]
+    if pose_landmarks is not None:
+        analyzer = "mediapipe-pose+vision"
+        sh_w = pose_landmarks.shoulder_width_norm
+        hip_w = max(0.05, pose_landmarks.hip_width_norm)
+        shoulder_ratio = round(min(2.2, max(0.75, sh_w / hip_w)), 2)
+        framing: FramingType = "full-body" if pose_landmarks.has_full_body else "upper-body"
+        confidence = 0.92 if pose_landmarks.has_full_body else 0.85
 
-    if len(active_cols) >= 2:
-        span_ratio = float(active_cols[-1] - active_cols[0]) / max(1, torso_band.shape[1])
+        if height_cm is not None:
+            height_profile: HeightProfile = (
+                "tall" if height_cm >= 178 else ("petite" if height_cm <= 162 else "average")
+            )
+        elif pose_landmarks.leg_height_norm > 0 and pose_landmarks.torso_height_norm > 0:
+            leg_torso = pose_landmarks.leg_height_norm / pose_landmarks.torso_height_norm
+            height_profile = "tall" if leg_torso > 1.55 else ("petite" if leg_torso < 1.2 else "average")
+        else:
+            height_profile = "average"
+            notes.append("Add your height (cm) for metric shoulder & chest calibration.")
     else:
-        span_ratio = 0.44
+        analyzer = "python-vision"
+        edges_img = img_small.convert("L").filter(ImageFilter.FIND_EDGES)
+        edges = np.asarray(edges_img, dtype=np.float32)
+        torso_band = edges[int(h * 0.32) : int(h * 0.68), int(w * 0.12) : int(w * 0.88)]
+        col_energy = np.mean(torso_band > 28, axis=0) if torso_band.size > 0 else np.zeros(10)
+        active_cols = np.where(col_energy > 0.05)[0]
 
-    sh_w = min(0.75, max(0.22, span_ratio * 0.72))
-    shoulder_ratio = round(1.02 + (sh_w - 0.32) * 0.9, 2)
+        span_ratio = (
+            float(active_cols[-1] - active_cols[0]) / max(1, torso_band.shape[1])
+            if len(active_cols) >= 2
+            else 0.44
+        )
+        sh_w = min(0.75, max(0.22, span_ratio * 0.72))
+        shoulder_ratio = round(1.02 + (sh_w - 0.32) * 0.9, 2)
+        framing = "upper-body"
+        height_profile = (
+            "tall"
+            if (height_cm is not None and height_cm >= 178)
+            else ("petite" if (height_cm is not None and height_cm <= 162) else "average")
+        )
+        confidence = 0.76
+        notes.append("Estimated from camera framing; adjust any chip below before generating outfits.")
+
     shoulder_width_label: ShoulderLabel = (
         "broad" if shoulder_ratio >= 1.22 else ("narrow" if shoulder_ratio <= 0.98 else "balanced")
     )
@@ -144,8 +178,21 @@ def analyze_body_frame(image_base64: str) -> ScanResult:
         body_build = "broad"
         estimated_size = "XL"
 
-    framing: FramingType = "upper-body"
-    height_profile: HeightProfile = "average"
+    # Metric calibration when user height is provided
+    estimated_shoulder_cm: float | None = None
+    estimated_chest_cm: float | None = None
+    if height_cm is not None:
+        base_shoulder = height_cm * (0.258 if shoulder_width_label == "broad" else (0.228 if shoulder_width_label == "narrow" else 0.242))
+        estimated_shoulder_cm = round(min(65.0, max(34.0, base_shoulder)), 1)
+        estimated_chest_cm = round(min(140.0, max(72.0, estimated_shoulder_cm * 2.22)), 1)
+        if estimated_chest_cm < 90:
+            estimated_size = "S"
+        elif estimated_chest_cm < 98:
+            estimated_size = "M"
+        elif estimated_chest_cm < 107:
+            estimated_size = "L"
+        else:
+            estimated_size = "XL"
 
     return ScanResult(
         specs=BodySpecs(
@@ -154,12 +201,15 @@ def analyze_body_frame(image_base64: str) -> ScanResult:
             shoulder_ratio=shoulder_ratio,
             shoulder_width_label=shoulder_width_label,
             height_profile=height_profile,
+            height_cm=height_cm,
+            estimated_shoulder_cm=estimated_shoulder_cm,
+            estimated_chest_cm=estimated_chest_cm,
             skin_tone=skin_tone,
             hair_color=hair_color,
             hair_style=hair_style,
-            confidence=0.80,
+            confidence=confidence,
             framing=framing,
-            notes=["Estimated from camera framing; adjust any chip below before generating outfits."],
+            notes=notes,
         ),
-        analyzer="python-vision",
+        analyzer=analyzer,
     )

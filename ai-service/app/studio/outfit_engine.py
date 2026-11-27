@@ -21,7 +21,7 @@ class _CatalogGarment:
     fit_note: str
 
 
-# Clean, publicly accessible garment product photos for instant AR preview & free VTON
+# Clean flat-lay / isolated garment product photos for higher VTON accuracy & AR cutout
 _CATALOG: tuple[_CatalogGarment, ...] = (
     _CatalogGarment(
         id="linen-overshirt-sand",
@@ -52,7 +52,7 @@ _CATALOG: tuple[_CatalogGarment, ...] = (
         title="Midnight Navy Unstructured Blazer",
         occasions=("office", "wedding", "formal", "interview", "date-night"),
         category="upper_body",
-        garment_image_url="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=768&q=80",
+        garment_image_url="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=768&q=80",
         color_palette=("#1B263B", "#FAF8F5", "#6B665F"),
         best_for_builds=("slim", "athletic", "regular", "broad"),
         best_for_tones=("fair", "light-medium", "medium", "tan", "deep"),
@@ -88,12 +88,36 @@ _CATALOG: tuple[_CatalogGarment, ...] = (
         title="Heavyweight Onyx Crew Tee",
         occasions=("casual", "gym", "travel", "weekend"),
         category="upper_body",
-        garment_image_url="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=768&q=80",
+        garment_image_url="https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=768&q=80",
         color_palette=("#141312", "#6B665F", "#FAF8F5"),
         best_for_builds=("athletic", "regular", "broad", "slim"),
         best_for_tones=("fair", "light-medium", "medium", "tan", "deep"),
         price_tier="Accessible",
         fit_note="280gsm cotton holds a crisp drape around the arms and chest.",
+    ),
+    _CatalogGarment(
+        id="tailored-stone-chinos",
+        title="Tailored Stone Pleated Trousers",
+        occasions=("office", "smart-casual", "wedding", "date-night"),
+        category="lower_body",
+        garment_image_url="https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=768&q=80",
+        color_palette=("#D8CBB8", "#141312", "#6B665F"),
+        best_for_builds=("slim", "athletic", "regular", "broad"),
+        best_for_tones=("fair", "light-medium", "medium", "tan", "deep"),
+        price_tier="Mid-range",
+        fit_note="Tapered leg line complements your height profile and balances shoulder width.",
+    ),
+    _CatalogGarment(
+        id="silk-midi-wrap-dress",
+        title="Espresso Satin Wrap Dress",
+        occasions=("wedding", "date-night", "dinner", "formal", "party"),
+        category="dresses",
+        garment_image_url="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=768&q=80",
+        color_palette=("#3D2B1F", "#D8CBB8", "#141312"),
+        best_for_builds=("slim", "athletic", "regular"),
+        best_for_tones=("fair", "light-medium", "medium", "tan", "deep"),
+        price_tier="Elevated",
+        fit_note="Adjustable wrap waist and V-neckline elongate the upper frame.",
     ),
 )
 
@@ -125,6 +149,10 @@ def suggest_outfits(
     scored.sort(key=lambda pair: pair[0], reverse=True)
     top_items = [item for _, item in scored[:4]]
 
+    chest_note = (
+        f" (~{int(specs.estimated_chest_cm)} cm chest)" if specs.estimated_chest_cm else ""
+    )
+
     return [
         OutfitSuggestion(
             id=item.id,
@@ -133,7 +161,7 @@ def suggest_outfits(
             garment_image_url=item.garment_image_url,
             color_palette=list(item.color_palette),
             fit_reason=(
-                f"Recommended in size {specs.estimated_size} for your {specs.body_build} build "
+                f"Recommended in size {specs.estimated_size}{chest_note} for your {specs.body_build} build "
                 f"and {specs.shoulder_width_label} shoulders. {item.fit_note}"
             ),
             occasion_match=f"Curated for {occasion.strip()} ({specs.skin_tone} skin tone, {specs.hair_color} hair)",

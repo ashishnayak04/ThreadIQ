@@ -1,4 +1,4 @@
-"""Studio routes for camera body scanning and occasion outfit suggestions."""
+"""Studio routes for camera body scanning, garment cutout, and outfit suggestions."""
 
 from __future__ import annotations
 
@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.dependencies.auth import require_service_key
 from app.studio.body_scanner import analyze_body_frame
+from app.studio.garment_cutout import create_garment_cutout_data_uri
 from app.studio.outfit_engine import suggest_outfits
 from app.studio.schemas import (
     BodyScanRequest,
+    GarmentCutoutRequest,
     OutfitSuggestRequest,
     StudioApiSuccess,
 )
@@ -23,7 +25,11 @@ router = APIRouter(
 @router.post("/body-scan", response_model=StudioApiSuccess)
 async def scan_body(payload: BodyScanRequest) -> StudioApiSuccess:
     try:
-        result = analyze_body_frame(payload.image_base64)
+        result = analyze_body_frame(
+            payload.image_base64,
+            height_cm=payload.height_cm,
+            pose_landmarks=payload.pose_landmarks,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -52,3 +58,16 @@ async def get_outfit_suggestions(payload: OutfitSuggestRequest) -> StudioApiSucc
             "outfits": [o.model_dump() for o in outfits],
         }
     )
+
+
+@router.post("/garment-cutout", response_model=StudioApiSuccess)
+async def garment_cutout(payload: GarmentCutoutRequest) -> StudioApiSuccess:
+    try:
+        cutout_data_uri = await create_garment_cutout_data_uri(payload.image_url)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    return StudioApiSuccess(data={"cutoutDataUri": cutout_data_uri})

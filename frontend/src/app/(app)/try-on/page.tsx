@@ -1,0 +1,515 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowLeft, Check, Download, Save, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+
+import { PageHeader } from "@/components/shared/page-header";
+import { Spinner } from "@/components/shared/spinner";
+import { LiveCameraOverlay } from "@/components/studio/live-camera-overlay";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  studioApi,
+  type BodyBuild,
+  type BodySpecs,
+  type ClothingSize,
+  type HairColor,
+  type HairStyle,
+  type HeightProfile,
+  type OutfitSuggestion,
+  type ShoulderLabel,
+  type SkinTone,
+} from "@/lib/api/studio";
+import {
+  useCreateTryOnJob,
+  useSaveTryOnResult,
+  useTryOnJob,
+} from "@/lib/hooks/use-try-on";
+
+type StudioStep = 1 | 2 | 3 | 4;
+
+const OCCASION_PRESETS = [
+  "Casual",
+  "Office",
+  "Date Night",
+  "Wedding",
+  "Weekend",
+  "Gym",
+];
+
+const BUILD_OPTIONS: BodyBuild[] = ["slim", "athletic", "regular", "broad"];
+const SIZE_OPTIONS: ClothingSize[] = ["XS", "S", "M", "L", "XL"];
+const SHOULDER_OPTIONS: ShoulderLabel[] = ["narrow", "balanced", "broad"];
+const HEIGHT_OPTIONS: HeightProfile[] = ["petite", "average", "tall"];
+const SKIN_OPTIONS: SkinTone[] = ["fair", "light-medium", "medium", "tan", "deep"];
+const HAIR_COLOR_OPTIONS: HairColor[] = [
+  "black",
+  "dark-brown",
+  "brown",
+  "blonde",
+  "auburn",
+  "gray",
+];
+const HAIR_STYLE_OPTIONS: HairStyle[] = ["short", "medium", "long"];
+
+async function urlToImageFile(url: string, filename: string): Promise<File> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Could not fetch garment image");
+  const blob = await res.blob();
+  const type = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+  return new File([blob], filename, { type });
+}
+
+function ChipSelector<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly T[];
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+        {label}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((opt) => {
+          const active = opt === value;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => onChange(opt)}
+              className={`border px-2.5 py-1 text-xs capitalize transition-colors ${
+                active
+                  ? "border-[#141312] bg-[#141312] text-[#FAF8F5]"
+                  : "border-[#E5E0D8] bg-[#FAF8F5] text-[#141312] hover:border-[#141312]"
+              }`}
+            >
+              {opt.replace("-", " ")}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default function TryOnStudioPage() {
+  const [step, setStep] = useState<StudioStep>(1);
+  const [scanning, setScanning] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+
+  const [personFile, setPersonFile] = useState<File | null>(null);
+  const [personPreviewUrl, setPersonPreviewUrl] = useState<string | null>(null);
+  const [specs, setSpecs] = useState<BodySpecs | null>(null);
+
+  const [occasion, setOccasion] = useState("Date Night");
+  const [weather, setWeather] = useState("");
+  const [outfits, setOutfits] = useState<OutfitSuggestion[]>([]);
+  const [selectedOutfit, setSelectedOutfit] = useState<OutfitSuggestion | null>(null);
+
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const createJob = useCreateTryOnJob();
+  const activeJob = useTryOnJob(activeJobId);
+  const saveResult = useSaveTryOnResult();
+
+  const handleBodyScanCapture = async ({ file, dataUrl }: { file: File; dataUrl: string }) => {
+    setPersonFile(file);
+    setPersonPreviewUrl(dataUrl);
+    setScanning(true);
+    try {
+      const res = await studioApi.bodyScan(dataUrl);
+      setSpecs(res.specs);
+      setStep(2);
+      toast.success("Body specs predicted — please confirm or adjust");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Body scan failed");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handleFetchOutfits = async () => {
+    if (!specs || !occasion.trim()) return;
+    setSuggesting(true);
+    try {
+      const res = await studioApi.suggestOutfits({
+        specs,
+        occasion: occasion.trim(),
+        weather: weather.trim() || undefined,
+      });
+      setOutfits(res.outfits);
+      setStep(3);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not load outfit suggestions");
+    } finally {
+      setSuggesting(false);
+    }
+  };
+
+  const handleSelectOutfit = (outfit: OutfitSuggestion) => {
+    setSelectedOutfit(outfit);
+    setActiveJobId(null);
+    setStep(4);
+  };
+
+  const handleRenderHdTryOn = async ({ file }: { file: File; dataUrl: string }) => {
+    if (!selectedOutfit) return;
+    setPersonFile(file);
+    try {
+      const garmentFile = await urlToImageFile(
+        selectedOutfit.garment_image_url,
+        `${selectedOutfit.id}.jpg`,
+      );
+      const category =
+        selectedOutfit.category === "lower_body"
+          ? "BOTTOM"
+          : selectedOutfit.category === "dresses"
+            ? "ONE_PIECE"
+            : "TOP";
+
+      createJob.mutate(
+        {
+          fields: {
+            clientRequestId: crypto.randomUUID(),
+            category,
+            garmentLabel: selectedOutfit.title,
+          },
+          personImage: file,
+          garmentImage: garmentFile,
+        },
+        {
+          onSuccess: (created) => {
+            setActiveJobId(created.job.id);
+          },
+        },
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not prepare garment for try-on");
+    }
+  };
+
+  const currentJob = activeJob.data?.job;
+  const resultUrl = activeJob.data?.resultAssetUrl?.url ?? null;
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="LIVE CAMERA STUDIO"
+        title="Virtual Try-On Studio"
+        description="Scan your proportions on camera, confirm your specs and occasion, then preview curated outfits live."
+        actions={
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
+            {[
+              { num: 1, label: "Scan" },
+              { num: 2, label: "Specs" },
+              { num: 3, label: "Outfits" },
+              { num: 4, label: "Try-On" },
+            ].map((s) => (
+              <Badge
+                key={s.num}
+                variant={step === s.num ? "default" : "outline"}
+                className="rounded-none"
+              >
+                {s.num}. {s.label}
+              </Badge>
+            ))}
+          </div>
+        }
+      />
+
+      {step === 1 ? (
+        <section className="border border-[#E5E0D8] bg-[#FAF8F5] p-6">
+          <div className="mb-4 text-center">
+            <h2 className="font-serif text-xl text-[#141312]">Step 1 — Camera Body Scan</h2>
+            <p className="mt-1 text-xs text-[#6B665F]">
+              Stand in front of your camera so ThreadIQ can estimate your build, shoulders, skin tone, and hair.
+            </p>
+          </div>
+          <LiveCameraOverlay
+            mode="scan"
+            busy={scanning}
+            actionLabel="Scan My Body"
+            onCapture={handleBodyScanCapture}
+          />
+        </section>
+      ) : null}
+
+      {step === 2 && specs ? (
+        <section className="grid gap-8 border border-[#E5E0D8] bg-[#FAF8F5] p-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-4">
+            <div className="aspect-[3/4] overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
+              {personPreviewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={personPreviewUrl} alt="Captured scan" className="h-full w-full object-cover" />
+              ) : null}
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={() => setStep(1)}>
+              <ArrowLeft className="mr-1.5 size-3.5" />
+              Retake Scan
+            </Button>
+          </div>
+
+          <div className="space-y-5 lg:col-span-8">
+            <div>
+              <h2 className="font-serif text-xl text-[#141312]">
+                Step 2 — Confirm Predicted Specs & Occasion
+              </h2>
+              <p className="mt-1 text-xs text-[#6B665F]">
+                Are these predictions accurate? Tap any chip to adjust before we suggest outfits.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ChipSelector
+                label="Body Build"
+                value={specs.body_build}
+                options={BUILD_OPTIONS}
+                onChange={(v) => setSpecs({ ...specs, body_build: v })}
+              />
+              <ChipSelector
+                label="Estimated Size"
+                value={specs.estimated_size}
+                options={SIZE_OPTIONS}
+                onChange={(v) => setSpecs({ ...specs, estimated_size: v })}
+              />
+              <ChipSelector
+                label="Shoulders"
+                value={specs.shoulder_width_label}
+                options={SHOULDER_OPTIONS}
+                onChange={(v) => setSpecs({ ...specs, shoulder_width_label: v })}
+              />
+              <ChipSelector
+                label="Height Profile"
+                value={specs.height_profile}
+                options={HEIGHT_OPTIONS}
+                onChange={(v) => setSpecs({ ...specs, height_profile: v })}
+              />
+              <ChipSelector
+                label="Skin Tone"
+                value={specs.skin_tone}
+                options={SKIN_OPTIONS}
+                onChange={(v) => setSpecs({ ...specs, skin_tone: v })}
+              />
+              <ChipSelector
+                label="Hair Color"
+                value={specs.hair_color}
+                options={HAIR_COLOR_OPTIONS}
+                onChange={(v) => setSpecs({ ...specs, hair_color: v })}
+              />
+              <ChipSelector
+                label="Hair Style"
+                value={specs.hair_style}
+                options={HAIR_STYLE_OPTIONS}
+                onChange={(v) => setSpecs({ ...specs, hair_style: v })}
+              />
+            </div>
+
+            <div className="space-y-3 border-t border-[#E5E0D8] pt-4">
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                Where are you going? (Occasion)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {OCCASION_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setOccasion(preset)}
+                    className={`border px-3 py-1.5 text-xs transition-colors ${
+                      occasion.toLowerCase() === preset.toLowerCase()
+                        ? "border-[#141312] bg-[#141312] text-[#FAF8F5]"
+                        : "border-[#E5E0D8] bg-white text-[#141312] hover:border-[#141312]"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  value={occasion}
+                  onChange={(e) => setOccasion(e.target.value)}
+                  placeholder="Or type custom occasion (e.g. Rooftop cocktail party)"
+                  className="h-10 border border-[#E5E0D8] bg-white px-3 text-xs text-[#141312] focus:border-[#141312] focus:outline-none"
+                />
+                <input
+                  value={weather}
+                  onChange={(e) => setWeather(e.target.value)}
+                  placeholder="Optional weather (e.g. Cool evening, Sunny)"
+                  className="h-10 border border-[#E5E0D8] bg-white px-3 text-xs text-[#141312] focus:border-[#141312] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="button" size="lg" disabled={suggesting} onClick={handleFetchOutfits}>
+                <Check className="mr-2 size-4" />
+                {suggesting ? "Finding Outfits…" : "Confirm & Suggest Outfits"}
+              </Button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {step === 3 ? (
+        <section className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-serif text-xl text-[#141312]">
+                Step 3 — Tailored Outfits for {occasion}
+              </h2>
+              <p className="text-xs text-[#6B665F]">
+                Pick any piece to open the live camera AR preview and HD virtual try-on.
+              </p>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={() => setStep(2)}>
+              <ArrowLeft className="mr-1.5 size-3.5" />
+              Edit Specs
+            </Button>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {outfits.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between border border-[#E5E0D8] bg-[#FAF8F5]"
+              >
+                <div>
+                  <div className="aspect-[3/4] overflow-hidden bg-[#F2ECE1]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.garment_image_url}
+                      alt={item.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="space-y-2 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[#141312]">{item.title}</h3>
+                      <Badge variant="outline" className="rounded-none text-[10px]">
+                        {item.estimated_price_tier}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-[#6B665F]">{item.fit_reason}</p>
+                    <div className="flex items-center gap-1.5 pt-1">
+                      {item.color_palette.map((hex) => (
+                        <span
+                          key={hex}
+                          className="size-3.5 border border-[#E5E0D8]"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="border-t border-[#E5E0D8] p-3">
+                  <Button
+                    type="button"
+                    className="w-full"
+                    onClick={() => handleSelectOutfit(item)}
+                  >
+                    <Sparkles className="mr-2 size-3.5" />
+                    Try On Virtually
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {step === 4 && selectedOutfit ? (
+        <section className="grid gap-8 border border-[#E5E0D8] bg-[#FAF8F5] p-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-serif text-xl text-[#141312]">
+                  Step 4 — Live AR & HD Virtual Try-On
+                </h2>
+                <p className="text-xs text-[#6B665F]">
+                  Align the garment over your live camera feed, then tap Render HD for photorealistic AI drape.
+                </p>
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setStep(3)}>
+                <ArrowLeft className="mr-1.5 size-3.5" />
+                Change Outfit
+              </Button>
+            </div>
+
+            <LiveCameraOverlay
+              mode="ar-tryon"
+              garmentImageUrl={selectedOutfit.garment_image_url}
+              garmentTitle={selectedOutfit.title}
+              busy={
+                createJob.isPending ||
+                currentJob?.status === "PENDING" ||
+                currentJob?.status === "RUNNING"
+              }
+              actionLabel="Render HD Try-On"
+              onCapture={handleRenderHdTryOn}
+            />
+          </div>
+
+          <div className="space-y-4 lg:col-span-5">
+            <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+              HD Photorealistic Output
+            </p>
+            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
+              {currentJob?.status === "PENDING" || currentJob?.status === "RUNNING" ? (
+                <div className="flex flex-col items-center gap-3 p-6 text-center">
+                  <Spinner className="size-7" />
+                  <p className="text-xs font-mono uppercase tracking-widest text-[#141312]">
+                    {currentJob.status === "PENDING" ? "Queued on free AI GPU…" : "Draping garment…"}
+                  </p>
+                </div>
+              ) : resultUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={resultUrl} alt="HD Try-On Result" className="h-full w-full object-cover" />
+              ) : currentJob?.status === "FAILED" || currentJob?.status === "TIMED_OUT" ? (
+                <div className="p-6 text-center">
+                  <p className="text-sm font-semibold text-[#9E2A1B]">HD render failed</p>
+                  <p className="mt-1 text-xs text-[#6B665F]">
+                    {currentJob.failureMessage ?? "Free AI space was busy — tap Render HD to retry."}
+                  </p>
+                </div>
+              ) : (
+                <div className="p-6 text-center text-xs text-[#6B665F]">
+                  Tap <strong>Render HD Try-On</strong> under the live camera to generate your photorealistic look.
+                  {personFile ? " Your camera frame is ready." : ""}
+                </div>
+              )}
+            </div>
+
+            {resultUrl && currentJob ? (
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={resultUrl}
+                  download={`threadiq-${selectedOutfit.id}.png`}
+                  className="inline-flex flex-1 items-center justify-center border border-[#141312] bg-[#FAF8F5] px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#141312] hover:bg-[#E5E0D8]/40"
+                >
+                  <Download className="mr-1.5 size-3.5" />
+                  Download
+                </a>
+                <Button
+                  type="button"
+                  className="flex-1"
+                  disabled={saveResult.isPending}
+                  onClick={() => saveResult.mutate({ jobId: currentJob.id })}
+                >
+                  <Save className="mr-1.5 size-3.5" />
+                  Save to Looks
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

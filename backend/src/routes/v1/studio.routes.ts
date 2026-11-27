@@ -52,6 +52,12 @@ const saveSpecsSchema = z.object({
   occasion: z.string().trim().max(120).optional(),
 });
 
+const closetItemSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  category: z.enum(['upper_body', 'lower_body', 'dresses']).default('upper_body'),
+  imageUrl: z.string().min(8).max(2000000),
+});
+
 async function forwardToAiStudio<T>(
   c: Container,
   path: string,
@@ -203,6 +209,73 @@ export function createStudioRoutes(c: Container): Router {
       });
 
       res.status(200).json({ success: true, data: { specs } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/closet', auth, async (req, res, next) => {
+    try {
+      const rows = await c.prisma.savedLook.findMany({
+        where: { userId: req.user!.id, source: 'MANUAL' },
+        orderBy: { createdAt: 'desc' },
+        take: 24,
+      });
+      const items = rows
+        .map((row) => {
+          if (!row.imageUrl) return null;
+          const meta = row.items as { category?: string } | null;
+          return {
+            id: row.id,
+            title: row.title,
+            category: (meta?.category ?? 'upper_body') as 'upper_body' | 'lower_body' | 'dresses',
+            imageUrl: row.imageUrl,
+            createdAt: row.createdAt.toISOString(),
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+      res.status(200).json({ success: true, data: { items } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/closet', auth, validate({ body: closetItemSchema }), async (req, res, next) => {
+    try {
+      const { title, category, imageUrl } = req.body as z.infer<typeof closetItemSchema>;
+      const created = await c.prisma.savedLook.create({
+        data: {
+          userId: req.user!.id,
+          title,
+          source: 'MANUAL',
+          imageUrl,
+          items: { category },
+        },
+      });
+      res.status(201).json({
+        success: true,
+        data: {
+          item: {
+            id: created.id,
+            title,
+            category,
+            imageUrl,
+            createdAt: created.createdAt.toISOString(),
+          },
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/closet/:id', auth, async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      await c.prisma.savedLook.deleteMany({
+        where: { id, userId: req.user!.id, source: 'MANUAL' },
+      });
+      res.status(200).json({ success: true, data: { deleted: true } });
     } catch (err) {
       next(err);
     }

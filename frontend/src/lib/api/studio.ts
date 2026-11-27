@@ -50,10 +50,17 @@ export interface StylingAdvice {
   source: "llm" | "rule-engine";
 }
 
+export interface BrandSizePrediction {
+  brand: string;
+  size: ClothingSize;
+  note: string;
+}
+
 export interface SuggestOutfitsResponse {
   occasion: string;
   outfits: OutfitSuggestion[];
   styling_advice?: StylingAdvice;
+  brand_sizes?: BrandSizePrediction[];
 }
 
 export interface SavedSpecsResponse {

@@ -14,6 +14,7 @@ import {
   studioApi,
   type BodyBuild,
   type BodySpecs,
+  type BrandSizePrediction,
   type ClosetItem,
   type ClothingSize,
   type HairColor,
@@ -120,9 +121,11 @@ export default function TryOnStudioPage() {
   const [weather, setWeather] = useState("");
   const [outfits, setOutfits] = useState<OutfitSuggestion[]>([]);
   const [stylingAdvice, setStylingAdvice] = useState<StylingAdvice | null>(null);
+  const [brandSizes, setBrandSizes] = useState<BrandSizePrediction[]>([]);
   const [closetItems, setClosetItems] = useState<ClosetItem[]>([]);
   const [selectedOutfit, setSelectedOutfit] = useState<OutfitSuggestion | null>(null);
   const [pairedBottom, setPairedBottom] = useState<OutfitSuggestion | null>(null);
+  const [pendingBottomChain, setPendingBottomChain] = useState<OutfitSuggestion | null>(null);
   const [customGarmentFile, setCustomGarmentFile] = useState<File | null>(null);
   const customGarmentInputRef = useRef<HTMLInputElement>(null);
 
@@ -208,6 +211,7 @@ export default function TryOnStudioPage() {
       });
       setOutfits(res.outfits);
       setStylingAdvice(res.styling_advice ?? null);
+      setBrandSizes(res.brand_sizes ?? []);
       setStep(3);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not load outfit suggestions");
@@ -257,6 +261,10 @@ export default function TryOnStudioPage() {
     if (!selectedOutfit) return;
     setPersonFile(file);
     setPersonPreviewUrl(dataUrl);
+    const shouldChainBottom =
+      selectedOutfit.category === "upper_body" && pairedBottom !== null;
+    setPendingBottomChain(shouldChainBottom ? pairedBottom : null);
+
     try {
       const garmentFile =
         customGarmentFile ??
@@ -285,12 +293,58 @@ export default function TryOnStudioPage() {
         },
       );
     } catch (err) {
+      setPendingBottomChain(null);
       toast.error(err instanceof Error ? err.message : "Could not prepare garment for try-on");
     }
   };
 
   const currentJob = activeJob.data?.job;
   const resultUrl = activeJob.data?.resultAssetUrl?.url ?? null;
+
+  // Sequential Pass 2/2: when Top succeeds and a Bottom is paired, chain the Bottom onto Pass 1's result
+  useEffect(() => {
+    if (
+      !pendingBottomChain ||
+      currentJob?.status !== "SUCCEEDED" ||
+      !resultUrl
+    ) {
+      return;
+    }
+    const bottom = pendingBottomChain;
+    let active = true;
+    Promise.all([
+      urlToImageFile(resultUrl, `pass1-${Date.now()}.png`),
+      urlToImageFile(bottom.garment_image_url, `${bottom.id}.jpg`),
+    ])
+      .then(([pass1PersonFile, bottomGarmentFile]) => {
+        if (!active) return;
+        setPendingBottomChain(null);
+        toast.info(`Pass 2/2: Draping ${bottom.title}…`);
+        createJob.mutate(
+          {
+            fields: {
+              clientRequestId: crypto.randomUUID(),
+              category: "BOTTOM",
+              garmentLabel: bottom.title,
+            },
+            personImage: pass1PersonFile,
+            garmentImage: bottomGarmentFile,
+          },
+          {
+            onSuccess: (created) => {
+              setActiveJobId(created.job.id);
+            },
+          },
+        );
+      })
+      .catch(() => {
+        if (active) setPendingBottomChain(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pendingBottomChain, currentJob?.status, resultUrl, createJob]);
 
   return (
     <div className="space-y-8">
@@ -550,6 +604,25 @@ export default function TryOnStudioPage() {
                   Accessory Pairing
                 </p>
                 <p className="mt-1 text-xs text-[#141312]">{stylingAdvice.accessory_pairing}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {brandSizes.length > 0 ? (
+            <div className="border border-[#E5E0D8] bg-[#FAF8F5] p-4">
+              <p className="mb-2.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                Predicted Brand Sizing
+              </p>
+              <div className="grid gap-2 sm:grid-cols-5">
+                {brandSizes.map((b) => (
+                  <div key={b.brand} className="border border-[#E5E0D8] bg-white px-3 py-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#141312]">{b.brand}</span>
+                      <Badge className="rounded-none text-[10px]">{b.size}</Badge>
+                    </div>
+                    <p className="mt-1 text-[10px] text-[#6B665F]">{b.note}</p>
+                  </div>
+                ))}
               </div>
             </div>
           ) : null}

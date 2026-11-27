@@ -16,6 +16,7 @@ export const ErrorCodes = {
   SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
   AI_SERVICE_ERROR: "AI_SERVICE_ERROR",
   AI_SERVICE_TIMEOUT: "AI_SERVICE_TIMEOUT",
+  QUOTA_EXCEEDED: "QUOTA_EXCEEDED",
 } as const;
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];

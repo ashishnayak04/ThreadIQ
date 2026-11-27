@@ -47,6 +47,29 @@ export class SavedLookService implements ISavedLookService {
     });
   }
 
+  async createManual(
+    userId: string,
+    input: {
+      title: string;
+      description?: string;
+      imageUrl?: string;
+      note?: string;
+      meta?: Record<string, unknown>;
+    },
+  ) {
+    return this.deps.savedLookRepository.create({
+      userId,
+      source: 'MANUAL',
+      title: input.title,
+      description: input.description,
+      imageUrl: input.imageUrl,
+      note: input.note,
+      items: undefined,
+      occasion: undefined,
+      recommendationId: undefined,
+    });
+  }
+
   async list(userId: string, pagination: Pagination) {
     const [items, total] = await Promise.all([
       this.deps.savedLookRepository.listByUser(userId, {

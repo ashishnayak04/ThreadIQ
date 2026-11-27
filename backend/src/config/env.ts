@@ -62,6 +62,19 @@ const envSchema = z.object({
 
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
 
+  TRY_ON_ENABLED: z
+    .string()
+    .default('true')
+    .transform((value) => value === 'true'),
+  TRY_ON_SERVICE_URL: z.string().url().default('http://localhost:8100'),
+  TRY_ON_TIMEOUT_MS: z.coerce.number().int().positive().default(120000),
+  TRY_ON_QUOTA_PER_DAY: z.coerce.number().int().positive().default(10),
+  TRY_ON_INPUT_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  TRY_ON_POLL_INITIAL_MS: z.coerce.number().int().positive().default(2000),
+  TRY_ON_POLL_MAX_MS: z.coerce.number().int().positive().default(8000),
+  OBJECT_STORE_DIR: z.string().default('storage'),
+  SIGNED_URL_TTL_SECONDS: z.coerce.number().int().positive().default(600),
+
   COOKIE_SECURE: z
     .string()
     .default('false')

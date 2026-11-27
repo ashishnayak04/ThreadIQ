@@ -13,7 +13,7 @@ export type BudgetRange = "LOW" | "MEDIUM" | "HIGH" | "PREMIUM";
 export type ChatSessionStatus = "ACTIVE" | "ARCHIVED";
 export type MessageRole = "USER" | "ASSISTANT" | "SYSTEM";
 export type RecommendationType = "OUTFIT" | "LOOK" | "SHOPPING" | "TIP" | "OTHER";
-export type SavedLookSource = "RECOMMENDATION" | "MANUAL";
+export type SavedLookSource = "RECOMMENDATION" | "MANUAL" | "TRY_ON";
 
 export interface SafeUser {
   id: string;
@@ -170,4 +170,70 @@ export interface SessionWithMessages {
   session: ChatSession;
   messages: ChatMessage[];
   pagination: PaginationMeta;
+}
+
+// ---- Virtual try-on ----
+
+export type TryOnJobStatus =
+  | "PENDING"
+  | "RUNNING"
+  | "SUCCEEDED"
+  | "FAILED"
+  | "TIMED_OUT"
+  | "CANCELED";
+
+export type TryOnGarmentCategory = "TOP" | "BOTTOM" | "ONE_PIECE" | "UNKNOWN";
+
+export type TryOnFailureReason =
+  | "PROVIDER_ERROR"
+  | "PROVIDER_TIMEOUT"
+  | "SAFETY_REJECTED"
+  | "INVALID_INPUT"
+  | "INTERNAL_ERROR";
+
+export interface TryOnJob {
+  id: string;
+  userId: string;
+  status: TryOnJobStatus;
+  garmentCategory: TryOnGarmentCategory;
+  garmentLabel: string | null;
+  hasResult: boolean;
+  resultAssetId: string | null;
+  personAssetId: string;
+  garmentAssetId: string;
+  failureReason: TryOnFailureReason | null;
+  failureMessage: string | null;
+  provider: string | null;
+  durationMs: number | null;
+  sessionId: string | null;
+  recommendationId: string | null;
+  retriedFromJobId: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+}
+
+export interface TryOnAssetUrl {
+  assetId: string;
+  url: string;
+  expiresAt: string;
+  mimeType: string;
+}
+
+export interface TryOnQuota {
+  usedToday: number;
+  limitPerDay: number;
+  resetsAt: string;
+}
+
+export interface TryOnJobDetail {
+  job: TryOnJob;
+  personAssetUrl: TryOnAssetUrl | null;
+  garmentAssetUrl: TryOnAssetUrl | null;
+  resultAssetUrl: TryOnAssetUrl | null;
+}
+
+export interface TryOnJobCreatedPayload {
+  job: TryOnJob;
+  quota: TryOnQuota;
 }

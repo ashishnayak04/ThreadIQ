@@ -5,3 +5,4 @@ export { createChatController } from './chat.controller.js';
 export { createRecommendationController } from './recommendation.controller.js';
 export { createSavedLookController } from './saved-look.controller.js';
 export { createDashboardController } from './dashboard.controller.js';
+export { createTryOnController } from './try-on.controller.js';

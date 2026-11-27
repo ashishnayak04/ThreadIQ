@@ -66,6 +66,43 @@ enum RecommendationType {
 enum SavedLookSource {
   RECOMMENDATION
   MANUAL
+  TRY_ON
+}
+
+enum TryOnJobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  TIMED_OUT
+  CANCELED
+}
+
+enum TryOnGarmentCategory {
+  TOP
+  BOTTOM
+  ONE_PIECE
+  UNKNOWN
+}
+
+enum TryOnFailureReason {
+  PROVIDER_ERROR
+  PROVIDER_TIMEOUT
+  SAFETY_REJECTED
+  INVALID_INPUT
+  INTERNAL_ERROR
+}
+
+enum AssetKind {
+  TRY_ON_PERSON_INPUT
+  TRY_ON_GARMENT_INPUT
+  TRY_ON_RESULT
+}
+
+enum AssetStatus {
+  PENDING_UPLOAD
+  READY
+  DELETED
 }
 
 // ------------------------------------------------------------------
@@ -92,6 +129,8 @@ model User {
   chatSessions   ChatSession[]
   recommendations Recommendation[]
   savedLooks     SavedLook[]
+  assets         Asset[]
+  tryOnJobs      TryOnJob[]
 
   @@index([role])
   @@index([createdAt])
@@ -170,6 +209,7 @@ model ChatSession {
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages        ChatMessage[]
   recommendations Recommendation[]
+  tryOnJobs       TryOnJob[]
 
   @@index([userId, updatedAt(sort: Desc)])
   @@index([userId, createdAt(sort: Desc)])
@@ -217,6 +257,7 @@ model Recommendation {
   session    ChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   message    ChatMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
   savedLooks SavedLook[]
+  tryOnJobs  TryOnJob[]
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([sessionId])
@@ -241,4 +282,70 @@ model SavedLook {
 
   @@unique([userId, recommendationId])
   @@index([userId, createdAt(sort: Desc)])
+}
+
+// ------------------------------------------------------------------
+// Virtual Try-On
+// ------------------------------------------------------------------
+
+model Asset {
+  id             String      @id @default(cuid())
+  userId         String
+  kind           AssetKind
+  status         AssetStatus @default(READY)
+  storageKey     String      @unique
+  mimeType       String
+  byteSize       Int
+  widthPx        Int?
+  heightPx       Int?
+  checksumSha256 String?
+  createdAt      DateTime    @default(now())
+  deletedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  personJobs  TryOnJob[] @relation("PersonAsset")
+  garmentJobs TryOnJob[] @relation("GarmentAsset")
+  resultJobs  TryOnJob[] @relation("ResultAsset")
+
+  @@index([userId, kind, createdAt(sort: Desc)])
+}
+
+model TryOnJob {
+  id               String               @id @default(cuid())
+  userId           String
+  clientRequestId  String
+  status           TryOnJobStatus       @default(PENDING)
+  garmentCategory  TryOnGarmentCategory @default(UNKNOWN)
+  garmentLabel     String?
+  personAssetId    String
+  garmentAssetId   String
+  resultAssetId    String?
+  failureReason    TryOnFailureReason?
+  failureMessage   String?
+  provider         String?
+  providerRef      String?
+  durationMs       Int?
+  attemptCount     Int                  @default(0)
+  retriedFromJobId String?
+  sessionId        String?
+  recommendationId String?
+  requestId        String?
+  idempotencyKey   String?
+  createdAt        DateTime             @default(now())
+  startedAt        DateTime?
+  completedAt      DateTime?
+  updatedAt        DateTime             @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  personAsset    Asset          @relation("PersonAsset", fields: [personAssetId], references: [id], onDelete: Restrict)
+  garmentAsset   Asset          @relation("GarmentAsset", fields: [garmentAssetId], references: [id], onDelete: Restrict)
+  resultAsset    Asset?         @relation("ResultAsset", fields: [resultAssetId], references: [id], onDelete: SetNull)
+  session        ChatSession?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  recommendation Recommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, clientRequestId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, status])
+  @@index([status, createdAt])
 }

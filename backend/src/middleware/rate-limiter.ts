@@ -39,3 +39,10 @@ export const chatLimiter: RateLimitRequestHandler = buildLimiter({
   limit: env.CHAT_RATE_LIMIT_MAX,
   keyGenerator: (req) => req.user?.id ?? req.ip ?? 'anonymous',
 });
+
+/** Stricter per-user limiter for try-on job creation (expensive generations). */
+export const tryOnLimiter: RateLimitRequestHandler = buildLimiter({
+  windowMs: 60 * 1000,
+  limit: 6,
+  keyGenerator: (req) => req.user?.id ?? req.ip ?? 'anonymous',
+});

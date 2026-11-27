@@ -14,8 +14,31 @@ async function bootstrap(): Promise<void> {
     logger.info({ port: env.PORT, environment: env.NODE_ENV }, 'server.started');
   });
 
+  // Background GC for try-on: reaps stuck jobs and collects orphaned assets.
+  let gcTimer: NodeJS.Timeout | null = null;
+  if (env.TRY_ON_ENABLED) {
+    const runGc = () => {
+      void container.tryOnService
+        .reapStaleJobs()
+        .then((reaped) => container.tryOnService.gcAssets().then((collected) => ({ reaped, collected })))
+        .then(({ reaped, collected }) => {
+          if (reaped > 0 || collected > 0) {
+            logger.info({ reaped, collected }, 'tryon.gc.tick');
+          }
+        })
+        .catch((error: unknown) => {
+          logger.warn({ err: error }, 'tryon.gc.failed');
+        });
+    };
+    gcTimer = setInterval(runGc, 60_000);
+    gcTimer.unref();
+    // First pass shortly after boot so a restart does not leave stuck jobs forever.
+    setTimeout(runGc, 5_000).unref();
+  }
+
   const shutdown = (signal: string): void => {
     logger.info({ signal }, 'server.shutting_down');
+    if (gcTimer) clearInterval(gcTimer);
     server.close((error) => {
       void disconnectDatabase().then(() => {
         if (error) {

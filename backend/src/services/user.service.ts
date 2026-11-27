@@ -8,6 +8,7 @@ import type {
   IUserRepository,
 } from '../interfaces/repository.interface.js';
 import type { IUserService } from '../interfaces/service.interface.js';
+import type { TryOnService } from './try-on.service.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../utils/api-error.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -16,6 +17,8 @@ interface UserServiceDeps {
   userRepository: IUserRepository;
   styleProfileRepository: IStyleProfileRepository;
   refreshTokenRepository: IRefreshTokenRepository;
+  /** Optional: purges try-on blobs/rows before the user row is deleted. */
+  tryOnService?: Pick<TryOnService, 'purgeUserAssets'>;
 }
 
 export class UserService implements IUserService {
@@ -59,6 +62,11 @@ export class UserService implements IUserService {
   }
 
   async deleteAccount(userId: string): Promise<void> {
+    // Try-on jobs RESTRICT on person/garment assets; purge those first so the
+    // User cascade can succeed and disk blobs are removed.
+    if (this.deps.tryOnService) {
+      await this.deps.tryOnService.purgeUserAssets(userId);
+    }
     await this.deps.userRepository.delete(userId);
   }
 }

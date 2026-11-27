@@ -109,6 +109,16 @@ export interface ISavedLookService {
     recommendationId: string,
     input: { note?: string },
   ): Promise<SavedLook>;
+  createManual(
+    userId: string,
+    input: {
+      title: string;
+      description?: string;
+      imageUrl?: string;
+      note?: string;
+      meta?: Record<string, unknown>;
+    },
+  ): Promise<SavedLook>;
   list(userId: string, pagination: Pagination): Promise<{ items: SavedLook[]; total: number }>;
   get(userId: string, savedLookId: string): Promise<SavedLook>;
   remove(userId: string, savedLookId: string): Promise<void>;

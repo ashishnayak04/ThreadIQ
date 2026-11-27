@@ -95,3 +95,15 @@ export class ServiceUnavailableError extends ApiError {
     super({ statusCode: 503, errorCode: ErrorCodes.SERVICE_UNAVAILABLE, message, details });
   }
 }
+
+export class QuotaExceededError extends ApiError {
+  constructor(message = 'Daily quota exceeded', details?: unknown) {
+    super({ statusCode: 429, errorCode: ErrorCodes.QUOTA_EXCEEDED, message, details });
+  }
+}
+
+export class UnsupportedMediaTypeError extends ApiError {
+  constructor(message = 'Unsupported media type', details?: unknown) {
+    super({ statusCode: 415, errorCode: ErrorCodes.VALIDATION_ERROR, message, details });
+  }
+}

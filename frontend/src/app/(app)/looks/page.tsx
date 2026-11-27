@@ -36,11 +36,11 @@ export default function LooksPage() {
         }
         actions={
           <Link
-            href="/stylist"
+            href="/try-on"
             className="flex items-center gap-2 border border-[#141312] bg-[#141312] px-6 py-3 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-colors hover:bg-[#262422]"
           >
             <Plus className="size-4" />
-            <span>Consult Stylist</span>
+            <span>Open Try-On Studio</span>
           </Link>
         }
       />

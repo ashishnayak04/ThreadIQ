@@ -10,7 +10,7 @@ export function RedirectIfAuthed() {
   const status = useAuthStore((s) => s.status);
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/dashboard");
+    if (status === "authenticated") router.replace("/try-on");
   }, [status, router]);
 
   return null;

@@ -30,7 +30,7 @@ export function useLogin() {
     onSuccess: (data) => {
       setSession(data.user, data.accessToken);
       toast.success(`Welcome back, ${data.user.firstName}`);
-      router.push("/dashboard");
+      router.push("/try-on");
     },
     onError: (error) => {
       toast.error(error instanceof ApiError ? error.message : "Unable to sign in");
@@ -47,7 +47,7 @@ export function useRegister() {
     onSuccess: (data) => {
       setSession(data.user, data.accessToken);
       toast.success(`Welcome to ThreadIQ, ${data.user.firstName}`);
-      router.push("/dashboard");
+      router.push("/try-on");
     },
     onError: (error) => {
       toast.error(error instanceof ApiError ? error.message : "Unable to create your account");

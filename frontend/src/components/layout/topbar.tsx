@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Menu, Settings as SettingsIcon, UserRound } from "lucide-react";
+import { LogOut, Menu, Settings as SettingsIcon } from "lucide-react";
 
 import { Logo } from "@/components/shared/logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -44,7 +44,7 @@ export function Topbar() {
             <Sidebar onNavigate={() => setNavOpen(false)} />
           </SheetContent>
         </Sheet>
-        <Link href="/dashboard" aria-label="ThreadIQ dashboard">
+        <Link href="/try-on" aria-label="ThreadIQ Studio">
           <Logo wordmarkClassName="text-base" />
         </Link>
       </div>
@@ -71,10 +71,6 @@ export function Topbar() {
               <p className="text-[10px] font-mono text-[#6B665F]">{user.email}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-[#E5E0D8]" />
-            <DropdownMenuItem onClick={() => router.push("/profile")} className="text-xs cursor-pointer">
-              <UserRound className="size-4 mr-2" />
-              Style Profile
-            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/settings")} className="text-xs cursor-pointer">
               <SettingsIcon className="size-4 mr-2" />
               Settings

@@ -19,7 +19,7 @@ const COLUMNS = [
       { label: "Sign Up Free", href: "/register" },
       { label: "Sign In", href: "/login" },
       { label: "My Saved Looks", href: "/looks" },
-      { label: "Style Profile", href: "/profile" },
+      { label: "Try-On Studio", href: "/try-on" },
     ],
   },
   {

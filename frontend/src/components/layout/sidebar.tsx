@@ -5,8 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LogOut,
   Settings as SettingsIcon,
-  Plus,
-  UserRound,
+  Camera,
 } from "lucide-react";
 
 import { BOTTOM_NAV, PRIMARY_NAV, SECONDARY_NAV } from "@/components/layout/nav-items";
@@ -20,13 +19,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useCreateSession } from "@/lib/hooks/use-chat";
 import { useLogout } from "@/lib/hooks/use-auth";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn, initials } from "@/lib/utils";
 
 function isActive(pathname: string, href: string) {
-  return href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+  return href === "/try-on" ? pathname === href : pathname.startsWith(href);
 }
 
 function NavLink({
@@ -73,7 +71,7 @@ function NavLink({
   );
 }
 
-function NewConversationButton({
+function StartStudioButton({
   onNavigate,
   fullWidth = true,
 }: {
@@ -81,28 +79,20 @@ function NewConversationButton({
   fullWidth?: boolean;
 }) {
   const router = useRouter();
-  const createSession = useCreateSession();
-
-  const handleNew = () => {
-    createSession.mutate(undefined, {
-      onSuccess: (data) => {
-        router.push(`/stylist/${data.session.id}`);
-        onNavigate?.();
-      },
-    });
-  };
 
   return (
     <button
-      onClick={handleNew}
-      disabled={createSession.isPending}
+      onClick={() => {
+        router.push("/try-on");
+        onNavigate?.();
+      }}
       className={cn(
-        "flex items-center justify-center gap-2 border border-[#141312] bg-[#141312] px-4 py-3 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-colors hover:bg-[#262422] disabled:opacity-50",
+        "flex items-center justify-center gap-2 border border-[#141312] bg-[#141312] px-4 py-3 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-colors hover:bg-[#262422]",
         fullWidth ? "w-full" : "",
       )}
     >
-      <Plus className="size-3.5" />
-      <span>{createSession.isPending ? "Connecting…" : "New Consultation"}</span>
+      <Camera className="size-3.5" />
+      <span>Open Camera Studio</span>
     </button>
   );
 }
@@ -141,10 +131,6 @@ function UserMenu() {
           <p className="text-[10px] font-mono text-[#6B665F]">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-[#E5E0D8]" />
-        <DropdownMenuItem onClick={() => router.push("/profile")} className="text-xs cursor-pointer">
-          <UserRound className="size-4 mr-2" />
-          Style Profile
-        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push("/settings")} className="text-xs cursor-pointer">
           <SettingsIcon className="size-4 mr-2" />
           Settings
@@ -167,16 +153,16 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-[#FAF8F5] border-r border-[#E5E0D8]">
       <div className="px-6 pb-2 pt-6 border-b border-[#E5E0D8]/60">
-        <Link href="/dashboard" onClick={onNavigate} aria-label="ThreadIQ dashboard" className="block">
+        <Link href="/try-on" onClick={onNavigate} aria-label="ThreadIQ Studio" className="block">
           <Logo />
         </Link>
         <p className="mt-2 text-[10px] font-mono tracking-widest text-[#6B665F] uppercase">
-          ATELIER PLATFORM
+          TRY-ON STUDIO
         </p>
       </div>
 
       <div className="p-4 border-b border-[#E5E0D8]/60">
-        <NewConversationButton onNavigate={onNavigate} />
+        <StartStudioButton onNavigate={onNavigate} />
       </div>
 
       <nav className="flex-1 space-y-6 overflow-y-auto p-4 no-scrollbar" aria-label="Primary">

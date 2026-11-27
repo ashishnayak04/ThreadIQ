@@ -329,7 +329,7 @@ export function LiveCameraOverlay({
       </div>
 
       {mode === "ar-tryon" && cameraState === "live" ? (
-        <div className="mx-auto grid max-w-md grid-cols-3 gap-3 border border-[#E5E0D8] bg-[#FAF8F5] p-3 text-[10px] font-mono uppercase tracking-wider text-[#6B665F]">
+        <div className="mx-auto grid max-w-md grid-cols-1 gap-3 border border-[#E5E0D8] bg-[#FAF8F5] p-3 text-[10px] font-mono uppercase tracking-wider text-[#6B665F] sm:grid-cols-3">
           <label className="space-y-1">
             <span>Fit Scale</span>
             <input
@@ -369,8 +369,8 @@ export function LiveCameraOverlay({
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-md flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="mx-auto flex max-w-md flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -410,6 +410,7 @@ export function LiveCameraOverlay({
         <Button
           type="button"
           size="lg"
+          className="w-full sm:w-auto"
           disabled={cameraState !== "live" || busy}
           onClick={handleSnap}
         >

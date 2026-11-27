@@ -157,6 +157,10 @@ export default function TryOnStudioPage() {
   const saveResult = useSaveTryOnResult();
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
+
+  useEffect(() => {
     let active = true;
     studioApi
       .getSpecs()
@@ -401,6 +405,10 @@ export default function TryOnStudioPage() {
 
   // Sequential Pass 2/2: when Top succeeds and a Bottom is paired, chain the Bottom onto Pass 1's result
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
+
+  useEffect(() => {
     if (
       !pendingBottomChain ||
       currentJob?.status !== "SUCCEEDED" ||
@@ -478,7 +486,7 @@ export default function TryOnStudioPage() {
       />
 
       {step === 1 ? (
-        <section className="space-y-4 border border-[#E5E0D8] bg-[#FAF8F5] p-6">
+        <section className="space-y-4 border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:p-6">
           <div className="text-center">
             <h2 className="font-serif text-xl text-[#141312]">Step 1 — Camera Body Scan</h2>
             <p className="mt-1 text-xs text-[#6B665F]">
@@ -522,7 +530,7 @@ export default function TryOnStudioPage() {
       ) : null}
 
       {step === 2 && specs ? (
-        <section className="grid gap-8 border border-[#E5E0D8] bg-[#FAF8F5] p-6 lg:grid-cols-12">
+        <section className="grid gap-6 border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:p-6 lg:grid-cols-12 lg:gap-8">
           <div className="space-y-4 lg:col-span-4">
             <div className="aspect-[3/4] overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
               {personPreviewUrl ? (
@@ -716,7 +724,7 @@ export default function TryOnStudioPage() {
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
                 Weather-Synced 7-Day Outfit Planner
               </p>
-              <div className="grid gap-3 sm:grid-cols-4 lg:grid-cols-7">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
                 {weeklyPlan.map((d) => (
                   <button
                     key={d.day}
@@ -773,7 +781,7 @@ export default function TryOnStudioPage() {
               <p className="mb-2.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
                 Predicted Brand Sizing
               </p>
-              <div className="grid gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {brandSizes.map((b) => (
                   <div key={b.brand} className="border border-[#E5E0D8] bg-white px-3 py-2">
                     <div className="flex items-center justify-between">
@@ -871,7 +879,7 @@ export default function TryOnStudioPage() {
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
                 My Personal Closet
               </p>
-              <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {closetItems.map((cItem) => (
                   <div key={cItem.id} className="border border-[#E5E0D8] bg-[#FAF8F5]">
                     <div className="aspect-square overflow-hidden bg-[#F2ECE1]">
@@ -922,9 +930,9 @@ export default function TryOnStudioPage() {
       ) : null}
 
       {step === 4 && selectedOutfit ? (
-        <section className="grid gap-8 border border-[#E5E0D8] bg-[#FAF8F5] p-6 lg:grid-cols-12">
+        <section className="grid gap-6 border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:p-6 lg:grid-cols-12 lg:gap-8">
           <div className="space-y-4 lg:col-span-7">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-serif text-xl text-[#141312]">
                   Step 4 — Live Pose-Locked AR & HD Try-On
@@ -996,7 +1004,7 @@ export default function TryOnStudioPage() {
           </div>
 
           <div className="space-y-4 lg:col-span-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
                 HD Photorealistic Output
               </p>

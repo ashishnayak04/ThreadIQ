@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Download, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +21,7 @@ import {
   type ShoulderLabel,
   type SkinTone,
 } from "@/lib/api/studio";
+import type { PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
 import {
   useCreateTryOnJob,
   useSaveTryOnResult,
@@ -105,9 +106,11 @@ export default function TryOnStudioPage() {
   const [scanning, setScanning] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
 
+  const [heightCmInput, setHeightCmInput] = useState<string>("");
   const [personFile, setPersonFile] = useState<File | null>(null);
   const [personPreviewUrl, setPersonPreviewUrl] = useState<string | null>(null);
   const [specs, setSpecs] = useState<BodySpecs | null>(null);
+  const [savedSpecsAvailable, setSavedSpecsAvailable] = useState(false);
 
   const [occasion, setOccasion] = useState("Date Night");
   const [weather, setWeather] = useState("");
@@ -119,12 +122,48 @@ export default function TryOnStudioPage() {
   const activeJob = useTryOnJob(activeJobId);
   const saveResult = useSaveTryOnResult();
 
-  const handleBodyScanCapture = async ({ file, dataUrl }: { file: File; dataUrl: string }) => {
+  useEffect(() => {
+    let active = true;
+    studioApi
+      .getSpecs()
+      .then((res) => {
+        if (!active || !res.specs) return;
+        setSpecs(res.specs);
+        if (res.heightCm) setHeightCmInput(String(res.heightCm));
+        if (res.lastOccasion) setOccasion(res.lastOccasion);
+        setSavedSpecsAvailable(true);
+      })
+      .catch(() => {
+        /* ignore if not yet saved */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const parsedHeight = (() => {
+    const n = Number(heightCmInput);
+    return Number.isFinite(n) && n >= 120 && n <= 230 ? Math.round(n) : undefined;
+  })();
+
+  const handleBodyScanCapture = async ({
+    file,
+    dataUrl,
+    poseLandmarks,
+  }: {
+    file: File;
+    dataUrl: string;
+    poseLandmarks?: PoseLandmarksSummary;
+  }) => {
     setPersonFile(file);
     setPersonPreviewUrl(dataUrl);
     setScanning(true);
     try {
-      const res = await studioApi.bodyScan(dataUrl);
+      const res = await studioApi.bodyScan({
+        imageBase64: dataUrl,
+        heightCm: parsedHeight,
+        poseLandmarks,
+      });
       setSpecs(res.specs);
       setStep(2);
       toast.success("Body specs predicted — please confirm or adjust");
@@ -139,8 +178,14 @@ export default function TryOnStudioPage() {
     if (!specs || !occasion.trim()) return;
     setSuggesting(true);
     try {
+      const updatedSpecs: BodySpecs = {
+        ...specs,
+        height_cm: parsedHeight ?? specs.height_cm ?? null,
+      };
+      setSpecs(updatedSpecs);
+      await studioApi.saveSpecs(updatedSpecs, occasion.trim()).catch(() => {});
       const res = await studioApi.suggestOutfits({
-        specs,
+        specs: updatedSpecs,
         occasion: occasion.trim(),
         weather: weather.trim() || undefined,
       });
@@ -225,13 +270,40 @@ export default function TryOnStudioPage() {
       />
 
       {step === 1 ? (
-        <section className="border border-[#E5E0D8] bg-[#FAF8F5] p-6">
-          <div className="mb-4 text-center">
+        <section className="space-y-4 border border-[#E5E0D8] bg-[#FAF8F5] p-6">
+          <div className="text-center">
             <h2 className="font-serif text-xl text-[#141312]">Step 1 — Camera Body Scan</h2>
             <p className="mt-1 text-xs text-[#6B665F]">
-              Stand in front of your camera so ThreadIQ can estimate your build, shoulders, skin tone, and hair.
+              Stand in front of your camera so ThreadIQ can track your pose and estimate build, shoulders, skin tone, and hair.
             </p>
           </div>
+
+          {savedSpecsAvailable && specs ? (
+            <div className="mx-auto flex max-w-md items-center justify-between border border-[#E5E0D8] bg-white px-4 py-2.5 text-xs">
+              <span className="text-[#6B665F]">
+                Saved profile found ({specs.estimated_size}, {specs.body_build})
+              </span>
+              <Button type="button" variant="outline" size="sm" onClick={() => setStep(2)}>
+                Use Saved Specs
+              </Button>
+            </div>
+          ) : null}
+
+          <div className="mx-auto max-w-md">
+            <label className="block space-y-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+              <span>Optional Height (cm) for metric shoulder & chest calibration</span>
+              <input
+                type="number"
+                min={120}
+                max={230}
+                value={heightCmInput}
+                onChange={(e) => setHeightCmInput(e.target.value)}
+                placeholder="e.g. 175"
+                className="h-9 w-full border border-[#E5E0D8] bg-white px-3 text-xs font-sans normal-case text-[#141312] focus:border-[#141312] focus:outline-none"
+              />
+            </label>
+          </div>
+
           <LiveCameraOverlay
             mode="scan"
             busy={scanning}
@@ -248,8 +320,18 @@ export default function TryOnStudioPage() {
               {personPreviewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={personPreviewUrl} alt="Captured scan" className="h-full w-full object-cover" />
-              ) : null}
+              ) : (
+                <div className="flex h-full items-center justify-center p-6 text-center text-xs text-[#6B665F]">
+                  Loaded from your saved body profile.
+                </div>
+              )}
             </div>
+            {(specs.estimated_shoulder_cm || specs.estimated_chest_cm) ? (
+              <div className="border border-[#E5E0D8] bg-white p-3 text-xs font-mono text-[#141312]">
+                {specs.estimated_shoulder_cm ? <p>Est. Shoulders: {specs.estimated_shoulder_cm} cm</p> : null}
+                {specs.estimated_chest_cm ? <p>Est. Chest: {specs.estimated_chest_cm} cm</p> : null}
+              </div>
+            ) : null}
             <Button type="button" variant="outline" size="sm" onClick={() => setStep(1)}>
               <ArrowLeft className="mr-1.5 size-3.5" />
               Retake Scan
@@ -365,7 +447,7 @@ export default function TryOnStudioPage() {
                 Step 3 — Tailored Outfits for {occasion}
               </h2>
               <p className="text-xs text-[#6B665F]">
-                Pick any piece to open the live camera AR preview and HD virtual try-on.
+                Pick any piece to open the 30fps pose-locked AR camera preview and HD virtual try-on.
               </p>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => setStep(2)}>
@@ -430,10 +512,10 @@ export default function TryOnStudioPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-serif text-xl text-[#141312]">
-                  Step 4 — Live AR & HD Virtual Try-On
+                  Step 4 — Live Pose-Locked AR & HD Try-On
                 </h2>
                 <p className="text-xs text-[#6B665F]">
-                  Align the garment over your live camera feed, then tap Render HD for photorealistic AI drape.
+                  The garment tracks your shoulders in real time. Tap Render HD for photorealistic AI drape.
                 </p>
               </div>
               <Button type="button" variant="outline" size="sm" onClick={() => setStep(3)}>

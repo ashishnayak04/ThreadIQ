@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, RefreshCw, Sparkles, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { studioApi } from "@/lib/api/studio";
+import { usePoseTracker, type PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
 
 interface LiveCameraOverlayProps {
   mode: "scan" | "ar-tryon";
@@ -11,7 +13,11 @@ interface LiveCameraOverlayProps {
   garmentTitle?: string | null;
   busy?: boolean;
   actionLabel: string;
-  onCapture: (payload: { file: File; dataUrl: string }) => void;
+  onCapture: (payload: {
+    file: File;
+    dataUrl: string;
+    poseLandmarks?: PoseLandmarksSummary;
+  }) => void;
 }
 
 export function LiveCameraOverlay({
@@ -29,9 +35,17 @@ export function LiveCameraOverlay({
 
   const [cameraState, setCameraState] = useState<"starting" | "live" | "denied">("starting");
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
-  const [overlayScale, setOverlayScale] = useState(0.56);
-  const [overlayYOffset, setOverlayYOffset] = useState(0.42);
-  const [overlayOpacity, setOverlayOpacity] = useState(0.78);
+  const [cutoutUrl, setCutoutUrl] = useState<string | null>(null);
+  const [overlayScale, setOverlayScale] = useState(1.0);
+  const [overlayYOffset, setOverlayYOffset] = useState(0.0);
+  const [overlayOpacity, setOverlayOpacity] = useState(0.88);
+
+  const mirrored = facingMode === "user";
+  const { trackerStatus, landmarksSummary, torsoBox } = usePoseTracker(
+    videoRef,
+    cameraState === "live",
+    mirrored,
+  );
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -71,6 +85,23 @@ export function LiveCameraOverlay({
     };
   }, [facingMode, stopStream]);
 
+  // Fetch transparent garment cutout when entering AR mode with a garment
+  useEffect(() => {
+    if (mode !== "ar-tryon" || !garmentImageUrl) return;
+    let active = true;
+    studioApi
+      .garmentCutout(garmentImageUrl)
+      .then((res) => {
+        if (active) setCutoutUrl(res.cutoutDataUri);
+      })
+      .catch(() => {
+        if (active) setCutoutUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, garmentImageUrl]);
+
   const handleSnap = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -83,7 +114,7 @@ export function LiveCameraOverlay({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    if (facingMode === "user") {
+    if (mirrored) {
       ctx.translate(w, 0);
       ctx.scale(-1, 1);
     }
@@ -97,7 +128,11 @@ export function LiveCameraOverlay({
         const file = new File([blob], `camera-capture-${Date.now()}.jpg`, {
           type: "image/jpeg",
         });
-        onCapture({ file, dataUrl });
+        onCapture({
+          file,
+          dataUrl,
+          poseLandmarks: landmarksSummary ?? undefined,
+        });
       },
       "image/jpeg",
       0.9,
@@ -115,6 +150,12 @@ export function LiveCameraOverlay({
     reader.readAsDataURL(file);
   };
 
+  const activeGarmentSrc = cutoutUrl ?? garmentImageUrl ?? null;
+  const computedWidthPct = (torsoBox.visible ? torsoBox.widthPct : 0.54) * overlayScale * 100;
+  const computedLeftPct = (torsoBox.visible ? torsoBox.centerX : 0.5) * 100;
+  const computedTopPct = ((torsoBox.visible ? torsoBox.centerY : 0.44) + overlayYOffset) * 100;
+  const computedAngle = torsoBox.visible ? torsoBox.angleDeg : 0;
+
   return (
     <div className="space-y-4">
       <div className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden border border-[#E5E0D8] bg-[#141312]">
@@ -122,7 +163,7 @@ export function LiveCameraOverlay({
           ref={videoRef}
           playsInline
           muted
-          className={`h-full w-full object-cover ${facingMode === "user" ? "-scale-x-100" : ""} ${
+          className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""} ${
             cameraState === "live" ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -155,32 +196,52 @@ export function LiveCameraOverlay({
 
         {cameraState === "live" && mode === "scan" ? (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-4">
-            <span className="border border-[#FAF8F5]/40 bg-[#141312]/70 px-3 py-1 text-[10px] font-mono uppercase tracking-widest text-[#FAF8F5]">
-              Align shoulders & torso inside frame
+            <span
+              className={`border px-3 py-1 text-[10px] font-mono uppercase tracking-widest ${
+                torsoBox.visible
+                  ? "border-emerald-400/70 bg-emerald-950/75 text-emerald-200"
+                  : "border-[#FAF8F5]/40 bg-[#141312]/70 text-[#FAF8F5]"
+              }`}
+            >
+              {torsoBox.visible
+                ? "Pose locked — ready to scan"
+                : trackerStatus === "loading"
+                  ? "Loading pose tracker…"
+                  : "Align shoulders & torso inside frame"}
             </span>
-            <div className="h-[72%] w-[68%] rounded-t-full border-2 border-dashed border-[#FAF8F5]/60" />
+            <div
+              className={`h-[72%] w-[68%] rounded-t-full border-2 border-dashed transition-colors ${
+                torsoBox.visible ? "border-emerald-400/80" : "border-[#FAF8F5]/60"
+              }`}
+            />
             <span className="text-[10px] font-mono uppercase tracking-widest text-[#FAF8F5]/80">
               Good lighting improves scan accuracy
             </span>
           </div>
         ) : null}
 
-        {cameraState === "live" && mode === "ar-tryon" && garmentImageUrl ? (
+        {cameraState === "live" && mode === "ar-tryon" && activeGarmentSrc ? (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Live 30fps AR garment overlay positioned over torso */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={garmentImageUrl}
+              src={activeGarmentSrc}
               alt={garmentTitle ?? "Virtual garment overlay"}
               style={{
-                width: `${Math.round(overlayScale * 100)}%`,
-                top: `${Math.round(overlayYOffset * 100)}%`,
+                width: `${computedWidthPct.toFixed(1)}%`,
+                left: `${computedLeftPct.toFixed(1)}%`,
+                top: `${computedTopPct.toFixed(1)}%`,
                 opacity: overlayOpacity,
+                transform: `translate(-50%, -50%) rotate(${computedAngle.toFixed(1)}deg)`,
               }}
-              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-2xl mix-blend-normal rounded-md"
+              className="absolute object-contain drop-shadow-2xl transition-transform duration-75"
             />
-            <div className="absolute left-3 top-3 border border-[#FAF8F5]/30 bg-[#141312]/75 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-[#FAF8F5]">
-              LIVE AR PREVIEW
+            <div className="absolute left-3 top-3 flex items-center gap-2 border border-[#FAF8F5]/30 bg-[#141312]/75 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-[#FAF8F5]">
+              <span
+                className={`size-1.5 rounded-full ${
+                  torsoBox.visible ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
+              {torsoBox.visible ? "30FPS POSE-LOCKED AR" : "MANUAL AR PREVIEW"}
             </div>
           </div>
         ) : null}
@@ -191,11 +252,11 @@ export function LiveCameraOverlay({
       {mode === "ar-tryon" && cameraState === "live" ? (
         <div className="mx-auto grid max-w-md grid-cols-3 gap-3 border border-[#E5E0D8] bg-[#FAF8F5] p-3 text-[10px] font-mono uppercase tracking-wider text-[#6B665F]">
           <label className="space-y-1">
-            <span>Size</span>
+            <span>Fit Scale</span>
             <input
               type="range"
-              min={0.35}
-              max={0.85}
+              min={0.7}
+              max={1.35}
               step={0.02}
               value={overlayScale}
               onChange={(e) => setOverlayScale(Number(e.target.value))}
@@ -203,22 +264,22 @@ export function LiveCameraOverlay({
             />
           </label>
           <label className="space-y-1">
-            <span>Height</span>
+            <span>Vertical Offset</span>
             <input
               type="range"
-              min={0.25}
-              max={0.68}
-              step={0.02}
+              min={-0.18}
+              max={0.18}
+              step={0.01}
               value={overlayYOffset}
               onChange={(e) => setOverlayYOffset(Number(e.target.value))}
               className="w-full accent-[#141312]"
             />
           </label>
           <label className="space-y-1">
-            <span>Blend</span>
+            <span>Opacity</span>
             <input
               type="range"
-              min={0.35}
+              min={0.4}
               max={1}
               step={0.05}
               value={overlayOpacity}

@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/api/client";
+import type { PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
 
 export type BodyBuild = "slim" | "athletic" | "regular" | "broad";
 export type ClothingSize = "XS" | "S" | "M" | "L" | "XL";
@@ -14,6 +15,9 @@ export interface BodySpecs {
   shoulder_ratio: number;
   shoulder_width_label: ShoulderLabel;
   height_profile: HeightProfile;
+  height_cm?: number | null;
+  estimated_shoulder_cm?: number | null;
+  estimated_chest_cm?: number | null;
   skin_tone: SkinTone;
   hair_color: HairColor;
   hair_style: HairStyle;
@@ -43,11 +47,21 @@ export interface SuggestOutfitsResponse {
   outfits: OutfitSuggestion[];
 }
 
+export interface SavedSpecsResponse {
+  specs: BodySpecs | null;
+  heightCm: number | null;
+  lastOccasion: string | null;
+}
+
 export const studioApi = {
-  bodyScan: (imageBase64: string) =>
+  bodyScan: (input: {
+    imageBase64: string;
+    heightCm?: number;
+    poseLandmarks?: PoseLandmarksSummary;
+  }) =>
     apiRequest<BodyScanResponse>("/studio/body-scan", {
       method: "POST",
-      body: JSON.stringify({ imageBase64 }),
+      body: JSON.stringify(input),
     }),
 
   suggestOutfits: (input: {
@@ -59,5 +73,19 @@ export const studioApi = {
     apiRequest<SuggestOutfitsResponse>("/studio/suggest-outfits", {
       method: "POST",
       body: JSON.stringify(input),
+    }),
+
+  garmentCutout: (imageUrl: string) =>
+    apiRequest<{ cutoutDataUri: string }>("/studio/garment-cutout", {
+      method: "POST",
+      body: JSON.stringify({ imageUrl }),
+    }),
+
+  getSpecs: () => apiRequest<SavedSpecsResponse>("/studio/specs"),
+
+  saveSpecs: (specs: BodySpecs, occasion?: string) =>
+    apiRequest<{ specs: BodySpecs }>("/studio/specs", {
+      method: "PUT",
+      body: JSON.stringify({ specs, occasion }),
     }),
 };

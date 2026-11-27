@@ -1,7 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Download, Layers, Save, Sparkles, Trash2, Upload, X } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  Columns2,
+  Download,
+  Layers,
+  Link2,
+  Save,
+  Share2,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/shared/page-header";
@@ -24,6 +38,7 @@ import {
   type ShoulderLabel,
   type SkinTone,
   type StylingAdvice,
+  type WeeklyPlanDay,
 } from "@/lib/api/studio";
 import type { PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
 import { tryOnApi } from "@/lib/api/try-on";
@@ -129,6 +144,13 @@ export default function TryOnStudioPage() {
   const [customGarmentFile, setCustomGarmentFile] = useState<File | null>(null);
   const customGarmentInputRef = useRef<HTMLInputElement>(null);
 
+  const [shoppingUrl, setShoppingUrl] = useState("");
+  const [extractingUrl, setExtractingUrl] = useState(false);
+  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlanDay[]>([]);
+  const [loadingPlan, setLoadingPlan] = useState(false);
+  const [compareLooks, setCompareLooks] = useState<Array<{ title: string; url: string }>>([]);
+  const [sharing, setSharing] = useState(false);
+
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const createJob = useCreateTryOnJob();
   const activeJob = useTryOnJob(activeJobId);
@@ -225,6 +247,82 @@ export default function TryOnStudioPage() {
     setSelectedOutfit(outfit);
     setActiveJobId(null);
     setStep(4);
+  };
+
+  const handleExtractFromUrl = async () => {
+    const trimmed = shoppingUrl.trim();
+    if (!trimmed) return;
+    setExtractingUrl(true);
+    try {
+      const extracted = await studioApi.extractGarment(trimmed);
+      setCustomGarmentFile(null);
+      setSelectedOutfit({
+        id: `url-${Date.now()}`,
+        title: extracted.title,
+        category: "upper_body",
+        garment_image_url: extracted.imageUrl,
+        color_palette: ["#141312", "#FAF8F5"],
+        fit_reason: "Imported from shopping URL.",
+        occasion_match: occasion,
+        estimated_price_tier: "Web Import",
+      });
+      setShoppingUrl("");
+      setActiveJobId(null);
+      setStep(4);
+      toast.success(`Imported "${extracted.title}"`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not extract garment from URL");
+    } finally {
+      setExtractingUrl(false);
+    }
+  };
+
+  const handleLoadWeeklyPlan = async () => {
+    if (!specs) return;
+    setLoadingPlan(true);
+    try {
+      let coords: { latitude?: number; longitude?: number } = {};
+      if ("geolocation" in navigator) {
+        coords = await new Promise((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) =>
+              resolve({
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+              }),
+            () => resolve({}),
+            { timeout: 3000 },
+          );
+        });
+      }
+      const res = await studioApi.weeklyPlan({ specs, ...coords });
+      setWeeklyPlan(res.days);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not load 7-day planner");
+    } finally {
+      setLoadingPlan(false);
+    }
+  };
+
+  const handleShareLook = async (title: string, afterUrl: string) => {
+    setSharing(true);
+    try {
+      const res = await studioApi.createShare({
+        title,
+        afterUrl,
+        beforeUrl: personPreviewUrl ?? undefined,
+        occasion,
+      });
+      const shareUrl = `${window.location.origin}/share/${res.shareId}`;
+      await navigator.clipboard?.writeText(shareUrl).catch(() => {});
+      toast.success("Share link copied! Send it to friends to vote.", {
+        description: shareUrl,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create share link");
+    } finally {
+      setSharing(false);
+    }
   };
 
   const handleUploadCustomGarment = (file: File | undefined) => {
@@ -565,6 +663,16 @@ export default function TryOnStudioPage() {
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={loadingPlan}
+                onClick={() => void handleLoadWeeklyPlan()}
+              >
+                <CalendarDays className="mr-1.5 size-3.5" />
+                {loadingPlan ? "Planning…" : "7-Day Weather Plan"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => customGarmentInputRef.current?.click()}
               >
                 <Upload className="mr-1.5 size-3.5" />
@@ -583,6 +691,58 @@ export default function TryOnStudioPage() {
               />
             </div>
           </div>
+
+          <div className="flex flex-col gap-2 border border-[#E5E0D8] bg-[#FAF8F5] p-3 sm:flex-row">
+            <input
+              type="url"
+              value={shoppingUrl}
+              onChange={(e) => setShoppingUrl(e.target.value)}
+              placeholder="Paste any Zara / H&M / Myntra / Amazon product or garment image URL…"
+              className="h-9 flex-1 border border-[#E5E0D8] bg-white px-3 text-xs text-[#141312] focus:border-[#141312] focus:outline-none"
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={extractingUrl || !shoppingUrl.trim()}
+              onClick={() => void handleExtractFromUrl()}
+            >
+              <Link2 className="mr-1.5 size-3.5" />
+              {extractingUrl ? "Extracting…" : "Try URL On"}
+            </Button>
+          </div>
+
+          {weeklyPlan.length > 0 ? (
+            <div className="space-y-3 border border-[#E5E0D8] bg-[#FAF8F5] p-4">
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                Weather-Synced 7-Day Outfit Planner
+              </p>
+              <div className="grid gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                {weeklyPlan.map((d) => (
+                  <button
+                    key={d.day}
+                    type="button"
+                    onClick={() => handleSelectOutfit(d.outfit)}
+                    className="flex flex-col border border-[#E5E0D8] bg-white p-2 text-left transition-colors hover:border-[#141312]"
+                  >
+                    <span className="text-[10px] font-mono font-bold text-[#141312]">{d.day}</span>
+                    <span className="text-[10px] text-[#6B665F]">{d.weather}</span>
+                    <div className="my-2 aspect-square w-full overflow-hidden bg-[#F2ECE1]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={d.outfit.garment_image_url}
+                        alt={d.outfit.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <span className="truncate text-[10px] font-semibold text-[#141312]">
+                      {d.outfit.title}
+                    </span>
+                    <span className="text-[10px] text-[#6B665F]">{d.occasion}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {stylingAdvice ? (
             <div className="grid gap-3 border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:grid-cols-3">
@@ -913,24 +1073,88 @@ export default function TryOnStudioPage() {
             )}
 
             {resultUrl && currentJob ? (
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={resultUrl}
-                  download={`threadiq-${selectedOutfit.id}.png`}
-                  className="inline-flex flex-1 items-center justify-center border border-[#141312] bg-[#FAF8F5] px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#141312] hover:bg-[#E5E0D8]/40"
-                >
-                  <Download className="mr-1.5 size-3.5" />
-                  Download
-                </a>
-                <Button
-                  type="button"
-                  className="flex-1"
-                  disabled={saveResult.isPending}
-                  onClick={() => saveResult.mutate({ jobId: currentJob.id })}
-                >
-                  <Save className="mr-1.5 size-3.5" />
-                  Save to Looks
-                </Button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={resultUrl}
+                    download={`threadiq-${selectedOutfit.id}.png`}
+                    className="inline-flex flex-1 items-center justify-center border border-[#141312] bg-[#FAF8F5] px-3 py-2 text-xs font-bold uppercase tracking-widest text-[#141312] hover:bg-[#E5E0D8]/40"
+                  >
+                    <Download className="mr-1.5 size-3.5" />
+                    Download
+                  </a>
+                  <Button
+                    type="button"
+                    className="flex-1"
+                    disabled={saveResult.isPending}
+                    onClick={() => saveResult.mutate({ jobId: currentJob.id })}
+                  >
+                    <Save className="mr-1.5 size-3.5" />
+                    Save
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => {
+                      setCompareLooks((prev) =>
+                        [{ title: selectedOutfit.title, url: resultUrl }, ...prev].slice(0, 2),
+                      );
+                      toast.success("Pinned to Side-by-Side Compare");
+                    }}
+                  >
+                    <Columns2 className="mr-1.5 size-3.5" />
+                    Pin to Compare
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    disabled={sharing}
+                    onClick={() => void handleShareLook(selectedOutfit.title, resultUrl)}
+                  >
+                    <Share2 className="mr-1.5 size-3.5" />
+                    {sharing ? "Creating…" : "Ask Friends"}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
+            {compareLooks.length > 0 ? (
+              <div className="space-y-2 border-t border-[#E5E0D8] pt-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                    Side-by-Side HD Compare ({compareLooks.length}/2)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCompareLooks([])}
+                    className="text-[10px] font-mono uppercase tracking-widest text-[#9E2A1B] underline"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {compareLooks.map((look, idx) => (
+                    <div key={`${look.title}-${idx}`} className="border border-[#E5E0D8] bg-white">
+                      <div className="aspect-[3/4] overflow-hidden bg-[#F2ECE1]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={look.url}
+                          alt={look.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <p className="truncate px-2 py-1 text-[10px] font-medium text-[#141312]">
+                        {look.title}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>

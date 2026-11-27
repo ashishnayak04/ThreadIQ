@@ -77,6 +77,22 @@ export interface ClosetItem {
   createdAt: string;
 }
 
+export interface WeeklyPlanDay {
+  day: string;
+  occasion: string;
+  weather: string;
+  outfit: OutfitSuggestion;
+}
+
+export interface SharedLookData {
+  id: string;
+  title: string;
+  occasion: string | null;
+  afterUrl: string;
+  beforeUrl: string | null;
+  votes: { wear: number; skip: number };
+}
+
 export const studioApi = {
   bodyScan: (input: {
     imageBase64: string;
@@ -127,4 +143,27 @@ export const studioApi = {
 
   removeFromCloset: (id: string) =>
     apiRequest<{ deleted: boolean }>(`/studio/closet/${id}`, { method: "DELETE" }),
+
+  extractGarment: (url: string) =>
+    apiRequest<{ title: string; imageUrl: string }>("/studio/extract-garment", {
+      method: "POST",
+      body: JSON.stringify({ url }),
+    }),
+
+  weeklyPlan: (input: { specs: BodySpecs; latitude?: number; longitude?: number }) =>
+    apiRequest<{ days: WeeklyPlanDay[] }>("/studio/weekly-plan", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  createShare: (input: {
+    title: string;
+    afterUrl: string;
+    beforeUrl?: string;
+    occasion?: string;
+  }) =>
+    apiRequest<{ shareId: string }>("/studio/share", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
 };

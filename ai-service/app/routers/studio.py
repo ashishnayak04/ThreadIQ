@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.dependencies.auth import require_service_key
 from app.studio.body_scanner import analyze_body_frame
 from app.studio.garment_cutout import create_garment_cutout_data_uri
-from app.studio.outfit_engine import suggest_outfits
+from app.studio.outfit_engine import suggest_outfits_with_advice
 from app.studio.schemas import (
     BodyScanRequest,
     GarmentCutoutRequest,
@@ -46,7 +46,7 @@ async def scan_body(payload: BodyScanRequest) -> StudioApiSuccess:
 
 @router.post("/suggest-outfits", response_model=StudioApiSuccess)
 async def get_outfit_suggestions(payload: OutfitSuggestRequest) -> StudioApiSuccess:
-    outfits = suggest_outfits(
+    outfits, styling_advice = await suggest_outfits_with_advice(
         specs=payload.specs,
         occasion=payload.occasion,
         weather=payload.weather,
@@ -56,6 +56,7 @@ async def get_outfit_suggestions(payload: OutfitSuggestRequest) -> StudioApiSucc
         data={
             "occasion": payload.occasion,
             "outfits": [o.model_dump() for o in outfits],
+            "styling_advice": styling_advice,
         }
     )
 

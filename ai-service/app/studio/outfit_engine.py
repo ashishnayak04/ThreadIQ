@@ -1,9 +1,11 @@
-"""Occasion-aware outfit recommendation engine tailored to BodySpecs."""
+"""Occasion-aware outfit recommendation engine with optional free LLM styling."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
+from app.config.settings import get_settings
 from app.studio.schemas import BodySpecs, OutfitSuggestion
 
 
@@ -21,7 +23,6 @@ class _CatalogGarment:
     fit_note: str
 
 
-# Clean flat-lay / isolated garment product photos for higher VTON accuracy & AR cutout
 _CATALOG: tuple[_CatalogGarment, ...] = (
     _CatalogGarment(
         id="linen-overshirt-sand",
@@ -98,7 +99,7 @@ _CATALOG: tuple[_CatalogGarment, ...] = (
     _CatalogGarment(
         id="tailored-stone-chinos",
         title="Tailored Stone Pleated Trousers",
-        occasions=("office", "smart-casual", "wedding", "date-night"),
+        occasions=("office", "smart-casual", "wedding", "date-night", "casual"),
         category="lower_body",
         garment_image_url="https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=768&q=80",
         color_palette=("#D8CBB8", "#141312", "#6B665F"),
@@ -106,6 +107,18 @@ _CATALOG: tuple[_CatalogGarment, ...] = (
         best_for_tones=("fair", "light-medium", "medium", "tan", "deep"),
         price_tier="Mid-range",
         fit_note="Tapered leg line complements your height profile and balances shoulder width.",
+    ),
+    _CatalogGarment(
+        id="selvedge-indigo-denim",
+        title="Straight-Cut Indigo Denim",
+        occasions=("casual", "weekend", "travel", "date-night", "concert"),
+        category="lower_body",
+        garment_image_url="https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=768&q=80",
+        color_palette=("#1F2A44", "#FAF8F5", "#8C867D"),
+        best_for_builds=("slim", "athletic", "regular", "broad"),
+        best_for_tones=("fair", "light-medium", "medium", "tan", "deep"),
+        price_tier="Accessible",
+        fit_note="Clean straight leg proportions anchor structured tops and overshirts.",
     ),
     _CatalogGarment(
         id="silk-midi-wrap-dress",
@@ -128,7 +141,7 @@ def suggest_outfits(
     weather: str | None = None,
     style_preference: str | None = None,
 ) -> list[OutfitSuggestion]:
-    """Rank and tailor outfit suggestions for the user's confirmed BodySpecs & occasion."""
+    """Rank and tailor outfit suggestions including upper, lower, and dress options."""
     occ_norm = occasion.strip().lower()
     scored: list[tuple[int, _CatalogGarment]] = []
 
@@ -147,11 +160,14 @@ def suggest_outfits(
         scored.append((score, item))
 
     scored.sort(key=lambda pair: pair[0], reverse=True)
+    # Ensure at least 1 lower_body item is surfaced so users can pair Top + Bottom
     top_items = [item for _, item in scored[:4]]
+    if not any(i.category == "lower_body" for i in top_items):
+        lower = next((item for _, item in scored if item.category == "lower_body"), None)
+        if lower is not None:
+            top_items[-1] = lower
 
-    chest_note = (
-        f" (~{int(specs.estimated_chest_cm)} cm chest)" if specs.estimated_chest_cm else ""
-    )
+    chest_note = f" (~{int(specs.estimated_chest_cm)} cm chest)" if specs.estimated_chest_cm else ""
 
     return [
         OutfitSuggestion(
@@ -169,3 +185,82 @@ def suggest_outfits(
         )
         for item in top_items
     ]
+
+
+def _default_advice(specs: BodySpecs, occasion: str) -> dict[str, str]:
+    occ = occasion.strip().lower()
+    footwear = (
+        "Minimalist white leather sneakers or suede loafers"
+        if any(k in occ for k in ("casual", "weekend", "travel"))
+        else "Polished leather loafers or derby shoes"
+    )
+    if "gym" in occ:
+        footwear = "Clean monochrome running trainers"
+
+    color_harmony = (
+        f"Warm earth tones (sand, olive, espresso) and crisp ivory contrast nicely with your "
+        f"{specs.skin_tone} skin tone and {specs.hair_color} hair."
+    )
+    accessory = (
+        "Brushed steel watch and subtle leather belt matching your footwear."
+        if specs.shoulder_width_label != "narrow"
+        else "Structured collar or layered overshirt to add crisp shoulder definition."
+    )
+    return {
+        "headline": f"Balanced {specs.body_build} silhouette for {occasion.strip()}",
+        "color_harmony": color_harmony,
+        "footwear_pairing": footwear,
+        "accessory_pairing": accessory,
+        "source": "rule-engine",
+    }
+
+
+async def suggest_outfits_with_advice(
+    specs: BodySpecs,
+    occasion: str,
+    weather: str | None = None,
+    style_preference: str | None = None,
+) -> tuple[list[OutfitSuggestion], dict[str, str]]:
+    outfits = suggest_outfits(specs, occasion, weather, style_preference)
+    advice = _default_advice(specs, occasion)
+
+    settings = get_settings()
+    if not settings.ai_api_key or settings.ai_api_key.startswith("test"):
+        return outfits, advice
+
+    try:
+        from openai import AsyncOpenAI
+
+        client = AsyncOpenAI(
+            api_key=settings.ai_api_key,
+            base_url=settings.ai_base_url or None,
+            timeout=4.0,
+        )
+        model = settings.ai_model or "gpt-4o-mini"
+        prompt = (
+            f"Give concise JSON styling advice for a {specs.body_build} build (size {specs.estimated_size}, "
+            f"{specs.shoulder_width_label} shoulders, {specs.skin_tone} skin tone, {specs.hair_color} hair) "
+            f"attending {occasion!r} (weather: {weather or 'mild'}). "
+            f"Return JSON with keys: headline, color_harmony, footwear_pairing, accessory_pairing."
+        )
+        resp = await client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"},
+            max_tokens=220,
+            temperature=0.6,
+        )
+        content = resp.choices[0].message.content or "{}"
+        parsed = json.loads(content)
+        if isinstance(parsed, dict) and parsed.get("headline"):
+            advice = {
+                "headline": str(parsed.get("headline", advice["headline"])),
+                "color_harmony": str(parsed.get("color_harmony", advice["color_harmony"])),
+                "footwear_pairing": str(parsed.get("footwear_pairing", advice["footwear_pairing"])),
+                "accessory_pairing": str(parsed.get("accessory_pairing", advice["accessory_pairing"])),
+                "source": "llm",
+            }
+    except Exception:
+        pass
+
+    return outfits, advice

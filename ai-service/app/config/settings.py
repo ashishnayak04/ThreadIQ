@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     # Service-to-service authentication (optional)
     ai_service_api_key: str | None = None
 
+    # Virtual try-on
+    try_on_provider: str = "gradio_hf"
+    try_on_provider_timeout_s: float = 90.0
+    try_on_fake_delay_seconds: float = 0.2
+    hf_token: str | None = None
+
     # Context / memory
     max_context_messages: int = 12
     max_context_chars: int = 4000

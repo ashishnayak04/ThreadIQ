@@ -10,7 +10,10 @@ import { usePoseTracker, type PoseLandmarksSummary } from "@/lib/hooks/use-pose-
 interface LiveCameraOverlayProps {
   mode: "scan" | "ar-tryon";
   garmentImageUrl?: string | null;
+  garmentCategory?: "upper_body" | "lower_body" | "dresses";
   garmentTitle?: string | null;
+  secondaryGarmentUrl?: string | null;
+  secondaryGarmentTitle?: string | null;
   busy?: boolean;
   actionLabel: string;
   onCapture: (payload: {
@@ -23,7 +26,10 @@ interface LiveCameraOverlayProps {
 export function LiveCameraOverlay({
   mode,
   garmentImageUrl,
+  garmentCategory = "upper_body",
   garmentTitle,
+  secondaryGarmentUrl,
+  secondaryGarmentTitle,
   busy = false,
   actionLabel,
   onCapture,
@@ -36,6 +42,7 @@ export function LiveCameraOverlay({
   const [cameraState, setCameraState] = useState<"starting" | "live" | "denied">("starting");
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [cutoutUrl, setCutoutUrl] = useState<string | null>(null);
+  const [secondaryCutoutUrl, setSecondaryCutoutUrl] = useState<string | null>(null);
   const [handsFree, setHandsFree] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [overlayScale, setOverlayScale] = useState(1.0);
@@ -43,7 +50,7 @@ export function LiveCameraOverlay({
   const [overlayOpacity, setOverlayOpacity] = useState(0.88);
 
   const mirrored = facingMode === "user";
-  const { trackerStatus, landmarksSummary, torsoBox } = usePoseTracker(
+  const { trackerStatus, landmarksSummary, torsoBox, lowerBox } = usePoseTracker(
     videoRef,
     cameraState === "live",
     mirrored,
@@ -87,7 +94,7 @@ export function LiveCameraOverlay({
     };
   }, [facingMode, stopStream]);
 
-  // Fetch transparent garment cutout when entering AR mode with a garment
+  // Fetch transparent garment cutouts when entering AR mode
   useEffect(() => {
     if (mode !== "ar-tryon" || !garmentImageUrl) return;
     let active = true;
@@ -103,6 +110,22 @@ export function LiveCameraOverlay({
       active = false;
     };
   }, [mode, garmentImageUrl]);
+
+  useEffect(() => {
+    if (mode !== "ar-tryon" || !secondaryGarmentUrl) return;
+    let active = true;
+    studioApi
+      .garmentCutout(secondaryGarmentUrl)
+      .then((res) => {
+        if (active) setSecondaryCutoutUrl(res.cutoutDataUri);
+      })
+      .catch(() => {
+        if (active) setSecondaryCutoutUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, secondaryGarmentUrl]);
 
   const handleSnap = useCallback(() => {
     const video = videoRef.current;
@@ -177,10 +200,17 @@ export function LiveCameraOverlay({
   };
 
   const activeGarmentSrc = cutoutUrl ?? garmentImageUrl ?? null;
-  const computedWidthPct = (torsoBox.visible ? torsoBox.widthPct : 0.54) * overlayScale * 100;
-  const computedLeftPct = (torsoBox.visible ? torsoBox.centerX : 0.5) * 100;
-  const computedTopPct = ((torsoBox.visible ? torsoBox.centerY : 0.44) + overlayYOffset) * 100;
-  const computedAngle = torsoBox.visible ? torsoBox.angleDeg : 0;
+  const activeSecondarySrc = secondaryCutoutUrl ?? secondaryGarmentUrl ?? null;
+  const primaryBox = garmentCategory === "lower_body" ? lowerBox : torsoBox;
+  const computedWidthPct = (primaryBox.visible ? primaryBox.widthPct : 0.54) * overlayScale * 100;
+  const computedLeftPct = (primaryBox.visible ? primaryBox.centerX : 0.5) * 100;
+  const computedTopPct = ((primaryBox.visible ? primaryBox.centerY : 0.44) + overlayYOffset) * 100;
+  const computedAngle = primaryBox.visible ? primaryBox.angleDeg : 0;
+
+  const lowerWidthPct = (lowerBox.visible ? lowerBox.widthPct : 0.44) * overlayScale * 100;
+  const lowerLeftPct = (lowerBox.visible ? lowerBox.centerX : 0.5) * 100;
+  const lowerTopPct = ((lowerBox.visible ? lowerBox.centerY : 0.72) + overlayYOffset) * 100;
+  const lowerAngle = lowerBox.visible ? lowerBox.angleDeg : 0;
 
   return (
     <div className="space-y-4">
@@ -248,6 +278,21 @@ export function LiveCameraOverlay({
 
         {cameraState === "live" && mode === "ar-tryon" && activeGarmentSrc ? (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {activeSecondarySrc ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={activeSecondarySrc}
+                alt={secondaryGarmentTitle ?? "Lower garment overlay"}
+                style={{
+                  width: `${lowerWidthPct.toFixed(1)}%`,
+                  left: `${lowerLeftPct.toFixed(1)}%`,
+                  top: `${lowerTopPct.toFixed(1)}%`,
+                  opacity: overlayOpacity,
+                  transform: `translate(-50%, -50%) rotate(${lowerAngle.toFixed(1)}deg)`,
+                }}
+                className="absolute object-contain drop-shadow-2xl transition-transform duration-75"
+              />
+            ) : null}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={activeGarmentSrc}
@@ -264,10 +309,10 @@ export function LiveCameraOverlay({
             <div className="absolute left-3 top-3 flex items-center gap-2 border border-[#FAF8F5]/30 bg-[#141312]/75 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-[#FAF8F5]">
               <span
                 className={`size-1.5 rounded-full ${
-                  torsoBox.visible ? "bg-emerald-400" : "bg-amber-400"
+                  primaryBox.visible ? "bg-emerald-400" : "bg-amber-400"
                 }`}
               />
-              {torsoBox.visible ? "30FPS POSE-LOCKED AR" : "MANUAL AR PREVIEW"}
+              {primaryBox.visible ? "30FPS POSE-LOCKED AR" : "MANUAL AR PREVIEW"}
             </div>
           </div>
         ) : null}

@@ -42,15 +42,32 @@ export interface OutfitSuggestion {
   estimated_price_tier: string;
 }
 
+export interface StylingAdvice {
+  headline: string;
+  color_harmony: string;
+  footwear_pairing: string;
+  accessory_pairing: string;
+  source: "llm" | "rule-engine";
+}
+
 export interface SuggestOutfitsResponse {
   occasion: string;
   outfits: OutfitSuggestion[];
+  styling_advice?: StylingAdvice;
 }
 
 export interface SavedSpecsResponse {
   specs: BodySpecs | null;
   heightCm: number | null;
   lastOccasion: string | null;
+}
+
+export interface ClosetItem {
+  id: string;
+  title: string;
+  category: "upper_body" | "lower_body" | "dresses";
+  imageUrl: string;
+  createdAt: string;
 }
 
 export const studioApi = {
@@ -88,4 +105,19 @@ export const studioApi = {
       method: "PUT",
       body: JSON.stringify({ specs, occasion }),
     }),
+
+  listCloset: () => apiRequest<{ items: ClosetItem[] }>("/studio/closet"),
+
+  addToCloset: (input: {
+    title: string;
+    category: "upper_body" | "lower_body" | "dresses";
+    imageUrl: string;
+  }) =>
+    apiRequest<{ item: ClosetItem }>("/studio/closet", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  removeFromCloset: (id: string) =>
+    apiRequest<{ deleted: boolean }>(`/studio/closet/${id}`, { method: "DELETE" }),
 };

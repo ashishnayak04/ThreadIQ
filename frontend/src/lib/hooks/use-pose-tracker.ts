@@ -10,7 +10,7 @@ export interface PoseLandmarksSummary {
   has_full_body: boolean;
 }
 
-export interface TorsoOverlayBox {
+export interface OverlayBox {
   visible: boolean;
   centerX: number; // 0..1 normalized
   centerY: number; // 0..1 normalized
@@ -18,7 +18,7 @@ export interface TorsoOverlayBox {
   angleDeg: number;
 }
 
-interface SmoothedTorso {
+interface SmoothedBox {
   cx: number;
   cy: number;
   w: number;
@@ -29,6 +29,16 @@ const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
+function emaSmooth(prev: SmoothedBox | null, next: SmoothedBox, alpha = 0.28): SmoothedBox {
+  if (!prev) return next;
+  return {
+    cx: prev.cx + alpha * (next.cx - prev.cx),
+    cy: prev.cy + alpha * (next.cy - prev.cy),
+    w: prev.w + alpha * (next.w - prev.w),
+    angle: prev.angle + alpha * (next.angle - prev.angle),
+  };
+}
+
 export function usePoseTracker(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   enabled: boolean,
@@ -36,15 +46,23 @@ export function usePoseTracker(
 ) {
   const [trackerStatus, setTrackerStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const [landmarksSummary, setLandmarksSummary] = useState<PoseLandmarksSummary | null>(null);
-  const [torsoBox, setTorsoBox] = useState<TorsoOverlayBox>({
+  const [torsoBox, setTorsoBox] = useState<OverlayBox>({
     visible: false,
     centerX: 0.5,
-    centerY: 0.45,
+    centerY: 0.44,
     widthPct: 0.52,
     angleDeg: 0,
   });
+  const [lowerBox, setLowerBox] = useState<OverlayBox>({
+    visible: false,
+    centerX: 0.5,
+    centerY: 0.72,
+    widthPct: 0.44,
+    angleDeg: 0,
+  });
 
-  const smoothRef = useRef<SmoothedTorso | null>(null);
+  const smoothTorsoRef = useRef<SmoothedBox | null>(null);
+  const smoothLowerRef = useRef<SmoothedBox | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -81,11 +99,13 @@ export function usePoseTracker(
             lastVideoTime = video.currentTime;
             const res = landmarker.detectForVideo(video, performance.now());
             const lm = res.landmarks?.[0];
-            if (lm && lm.length >= 25) {
+            if (lm && lm.length >= 27) {
               const lSh = lm[11];
               const rSh = lm[12];
               const lHip = lm[23];
               const rHip = lm[24];
+              const lKnee = lm[25];
+              const rKnee = lm[26];
               const lAnk = lm[27];
               const nose = lm[0];
 
@@ -110,24 +130,52 @@ export function usePoseTracker(
                 const rawAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
                 const clampedW = Math.min(0.88, Math.max(0.28, shW * 1.48));
 
-                // Exponential moving average smoothing for jitter-free 30fps tracking
-                const alpha = 0.28;
-                const prev = smoothRef.current ?? { cx, cy, w: clampedW, angle: rawAngle };
-                const next: SmoothedTorso = {
-                  cx: prev.cx + alpha * (cx - prev.cx),
-                  cy: prev.cy + alpha * (cy - prev.cy),
-                  w: prev.w + alpha * (clampedW - prev.w),
-                  angle: prev.angle + alpha * (rawAngle - prev.angle),
-                };
-                smoothRef.current = next;
+                const nextTorso = emaSmooth(smoothTorsoRef.current, {
+                  cx,
+                  cy,
+                  w: clampedW,
+                  angle: rawAngle,
+                });
+                smoothTorsoRef.current = nextTorso;
 
                 setTorsoBox({
                   visible: true,
-                  centerX: next.cx,
-                  centerY: next.cy,
-                  widthPct: next.w,
-                  angleDeg: next.angle,
+                  centerX: nextTorso.cx,
+                  centerY: nextTorso.cy,
+                  widthPct: nextTorso.w,
+                  angleDeg: nextTorso.angle,
                 });
+
+                // Lower-body tracking (hips + knees)
+                const lowerVis =
+                  (lHip.visibility ?? 0.8) > 0.4 &&
+                  (rHip.visibility ?? 0.8) > 0.4 &&
+                  (lKnee.visibility ?? 0) > 0.35;
+                if (lowerVis) {
+                  const lRawCx = (lHip.x + rHip.x + lKnee.x + rKnee.x) / 4;
+                  const lCx = mirrored ? 1 - lRawCx : lRawCx;
+                  const lCy = (lHip.y + rHip.y + lKnee.y + rKnee.y) / 4;
+                  const lDy = rHip.y - lHip.y;
+                  const lDx = (mirrored ? -1 : 1) * (rHip.x - lHip.x);
+                  const lAngle = (Math.atan2(lDy, lDx) * 180) / Math.PI;
+                  const lW = Math.min(0.82, Math.max(0.26, hipW * 1.75));
+                  const nextLower = emaSmooth(smoothLowerRef.current, {
+                    cx: lCx,
+                    cy: lCy,
+                    w: lW,
+                    angle: lAngle,
+                  });
+                  smoothLowerRef.current = nextLower;
+                  setLowerBox({
+                    visible: true,
+                    centerX: nextLower.cx,
+                    centerY: nextLower.cy,
+                    widthPct: nextLower.w,
+                    angleDeg: nextLower.angle,
+                  });
+                } else {
+                  setLowerBox((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+                }
 
                 setLandmarksSummary({
                   shoulder_width_norm: Number(Math.min(1, Math.max(0.05, shW)).toFixed(3)),
@@ -140,6 +188,7 @@ export function usePoseTracker(
                 });
               } else {
                 setTorsoBox((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+                setLowerBox((prev) => (prev.visible ? { ...prev, visible: false } : prev));
               }
             }
           }
@@ -159,5 +208,5 @@ export function usePoseTracker(
     };
   }, [enabled, mirrored, videoRef]);
 
-  return { trackerStatus, landmarksSummary, torsoBox };
+  return { trackerStatus, landmarksSummary, torsoBox, lowerBox };
 }

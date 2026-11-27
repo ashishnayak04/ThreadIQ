@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Download, Save, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, Check, Download, Layers, Save, Sparkles, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/shared/page-header";
@@ -14,6 +14,7 @@ import {
   studioApi,
   type BodyBuild,
   type BodySpecs,
+  type ClosetItem,
   type ClothingSize,
   type HairColor,
   type HairStyle,
@@ -21,6 +22,7 @@ import {
   type OutfitSuggestion,
   type ShoulderLabel,
   type SkinTone,
+  type StylingAdvice,
 } from "@/lib/api/studio";
 import type { PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
 import {
@@ -116,7 +118,10 @@ export default function TryOnStudioPage() {
   const [occasion, setOccasion] = useState("Date Night");
   const [weather, setWeather] = useState("");
   const [outfits, setOutfits] = useState<OutfitSuggestion[]>([]);
+  const [stylingAdvice, setStylingAdvice] = useState<StylingAdvice | null>(null);
+  const [closetItems, setClosetItems] = useState<ClosetItem[]>([]);
   const [selectedOutfit, setSelectedOutfit] = useState<OutfitSuggestion | null>(null);
+  const [pairedBottom, setPairedBottom] = useState<OutfitSuggestion | null>(null);
   const [customGarmentFile, setCustomGarmentFile] = useState<File | null>(null);
   const customGarmentInputRef = useRef<HTMLInputElement>(null);
 
@@ -138,6 +143,14 @@ export default function TryOnStudioPage() {
       })
       .catch(() => {
         /* ignore if not yet saved */
+      });
+    studioApi
+      .listCloset()
+      .then((res) => {
+        if (active) setClosetItems(res.items);
+      })
+      .catch(() => {
+        /* ignore */
       });
     return () => {
       active = false;
@@ -193,6 +206,7 @@ export default function TryOnStudioPage() {
         weather: weather.trim() || undefined,
       });
       setOutfits(res.outfits);
+      setStylingAdvice(res.styling_advice ?? null);
       setStep(3);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not load outfit suggestions");
@@ -210,20 +224,32 @@ export default function TryOnStudioPage() {
 
   const handleUploadCustomGarment = (file: File | undefined) => {
     if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    setCustomGarmentFile(file);
-    setSelectedOutfit({
-      id: `custom-${Date.now()}`,
-      title: file.name.replace(/\.[^.]+$/, "") || "Custom Garment",
-      category: "upper_body",
-      garment_image_url: objectUrl,
-      color_palette: ["#141312", "#FAF8F5"],
-      fit_reason: "Your uploaded garment.",
-      occasion_match: occasion,
-      estimated_price_tier: "Own Wardrobe",
-    });
-    setActiveJobId(null);
-    setStep(4);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : URL.createObjectURL(file);
+      const title = file.name.replace(/\.[^.]+$/, "") || "Custom Garment";
+      setCustomGarmentFile(file);
+      setSelectedOutfit({
+        id: `custom-${Date.now()}`,
+        title,
+        category: "upper_body",
+        garment_image_url: dataUrl,
+        color_palette: ["#141312", "#FAF8F5"],
+        fit_reason: "Your uploaded garment.",
+        occasion_match: occasion,
+        estimated_price_tier: "Own Wardrobe",
+      });
+      setActiveJobId(null);
+      setStep(4);
+
+      if (dataUrl.startsWith("data:image/")) {
+        studioApi
+          .addToCloset({ title, category: "upper_body", imageUrl: dataUrl })
+          .then((res) => setClosetItems((prev) => [res.item, ...prev]))
+          .catch(() => {});
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleRenderHdTryOn = async ({ file, dataUrl }: { file: File; dataUrl: string }) => {
@@ -463,13 +489,13 @@ export default function TryOnStudioPage() {
 
       {step === 3 ? (
         <section className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-serif text-xl text-[#141312]">
                 Step 3 — Tailored Outfits for {occasion}
               </h2>
               <p className="text-xs text-[#6B665F]">
-                Pick any piece to open the 30fps pose-locked AR camera preview and HD virtual try-on.
+                Pick any piece, pair a Top + Bottom for full-body AR, or upload from your wardrobe.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -495,6 +521,46 @@ export default function TryOnStudioPage() {
               />
             </div>
           </div>
+
+          {stylingAdvice ? (
+            <div className="grid gap-3 border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:grid-cols-3">
+              <div>
+                <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                  Stylist Note ({stylingAdvice.source === "llm" ? "AI" : "Curated"})
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#141312]">{stylingAdvice.headline}</p>
+                <p className="mt-1 text-xs text-[#6B665F]">{stylingAdvice.color_harmony}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                  Footwear Pairing
+                </p>
+                <p className="mt-1 text-xs text-[#141312]">{stylingAdvice.footwear_pairing}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                  Accessory Pairing
+                </p>
+                <p className="mt-1 text-xs text-[#141312]">{stylingAdvice.accessory_pairing}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {pairedBottom ? (
+            <div className="flex items-center justify-between border border-[#141312] bg-[#FAF8F5] px-4 py-2 text-xs">
+              <span>
+                Bottom Layer Paired: <strong>{pairedBottom.title}</strong> — now click{" "}
+                <em>Try On Virtually</em> on any Top!
+              </span>
+              <button
+                type="button"
+                onClick={() => setPairedBottom(null)}
+                className="font-mono text-[10px] uppercase tracking-widest text-[#9E2A1B] underline"
+              >
+                Clear
+              </button>
+            </div>
+          ) : null}
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {outfits.map((item) => (
@@ -530,7 +596,7 @@ export default function TryOnStudioPage() {
                     </div>
                   </div>
                 </div>
-                <div className="border-t border-[#E5E0D8] p-3">
+                <div className="space-y-2 border-t border-[#E5E0D8] p-3">
                   <Button
                     type="button"
                     className="w-full"
@@ -539,10 +605,78 @@ export default function TryOnStudioPage() {
                     <Sparkles className="mr-2 size-3.5" />
                     Try On Virtually
                   </Button>
+                  {item.category === "lower_body" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        setPairedBottom(item);
+                        toast.success(`Paired ${item.title} as bottom layer`);
+                      }}
+                    >
+                      <Layers className="mr-1.5 size-3.5" />
+                      Pair as Bottom Layer
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ))}
           </div>
+
+          {closetItems.length > 0 ? (
+            <div className="space-y-3 border-t border-[#E5E0D8] pt-6">
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                My Personal Closet
+              </p>
+              <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                {closetItems.map((cItem) => (
+                  <div key={cItem.id} className="border border-[#E5E0D8] bg-[#FAF8F5]">
+                    <div className="aspect-square overflow-hidden bg-[#F2ECE1]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={cItem.imageUrl} alt={cItem.title} className="h-full w-full object-cover" />
+                    </div>
+                    <div className="flex items-center justify-between gap-1 p-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSelectOutfit({
+                            id: cItem.id,
+                            title: cItem.title,
+                            category: cItem.category,
+                            garment_image_url: cItem.imageUrl,
+                            color_palette: ["#141312"],
+                            fit_reason: "From your personal wardrobe.",
+                            occasion_match: occasion,
+                            estimated_price_tier: "Closet",
+                          })
+                        }
+                        className="truncate text-left text-xs font-medium text-[#141312] hover:underline"
+                      >
+                        {cItem.title}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${cItem.title}`}
+                        onClick={() => {
+                          studioApi
+                            .removeFromCloset(cItem.id)
+                            .then(() =>
+                              setClosetItems((prev) => prev.filter((x) => x.id !== cItem.id)),
+                            )
+                            .catch(() => {});
+                        }}
+                        className="text-[#6B665F] hover:text-[#9E2A1B]"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -567,7 +701,12 @@ export default function TryOnStudioPage() {
             <LiveCameraOverlay
               mode="ar-tryon"
               garmentImageUrl={selectedOutfit.garment_image_url}
+              garmentCategory={selectedOutfit.category}
               garmentTitle={selectedOutfit.title}
+              secondaryGarmentUrl={
+                selectedOutfit.category === "upper_body" ? pairedBottom?.garment_image_url : null
+              }
+              secondaryGarmentTitle={pairedBottom?.title ?? null}
               busy={
                 createJob.isPending ||
                 currentJob?.status === "PENDING" ||

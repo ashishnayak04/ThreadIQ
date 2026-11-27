@@ -58,6 +58,27 @@ const closetItemSchema = z.object({
   imageUrl: z.string().min(8).max(2000000),
 });
 
+const extractGarmentSchema = z.object({
+  url: z.string().url().max(2048),
+});
+
+const weeklyPlanSchema = z.object({
+  specs: bodySpecsSchema,
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+});
+
+const createShareSchema = z.object({
+  title: z.string().trim().min(1).max(140),
+  afterUrl: z.string().min(8).max(2000000),
+  beforeUrl: z.string().max(2000000).optional(),
+  occasion: z.string().trim().max(120).optional(),
+});
+
+const voteShareSchema = z.object({
+  vote: z.enum(['wear', 'skip']),
+});
+
 async function forwardToAiStudio<T>(
   c: Container,
   path: string,
@@ -276,6 +297,135 @@ export function createStudioRoutes(c: Container): Router {
         where: { id, userId: req.user!.id, source: 'MANUAL' },
       });
       res.status(200).json({ success: true, data: { deleted: true } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post(
+    '/extract-garment',
+    auth,
+    validate({ body: extractGarmentSchema }),
+    async (req, res, next) => {
+      try {
+        const { url } = req.body as z.infer<typeof extractGarmentSchema>;
+        const data = await forwardToAiStudio(c, '/extract-garment', { url });
+        res.status(200).json({ success: true, data });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/weekly-plan',
+    auth,
+    validate({ body: weeklyPlanSchema }),
+    async (req, res, next) => {
+      try {
+        const { specs, latitude, longitude } = req.body as z.infer<typeof weeklyPlanSchema>;
+        const data = await forwardToAiStudio(c, '/weekly-plan', {
+          specs,
+          ...(latitude !== undefined ? { latitude } : {}),
+          ...(longitude !== undefined ? { longitude } : {}),
+        });
+        res.status(200).json({ success: true, data });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post('/share', auth, validate({ body: createShareSchema }), async (req, res, next) => {
+    try {
+      const { title, afterUrl, beforeUrl, occasion } = req.body as z.infer<
+        typeof createShareSchema
+      >;
+      const created = await c.prisma.savedLook.create({
+        data: {
+          userId: req.user!.id,
+          title,
+          occasion: occasion ?? null,
+          source: 'TRY_ON',
+          imageUrl: afterUrl,
+          items: { sharePublic: true, beforeUrl: beforeUrl ?? null },
+          note: JSON.stringify({ wear: 0, skip: 0 }),
+        },
+      });
+      res.status(201).json({ success: true, data: { shareId: created.id } });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/share/:id', async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      const row = await c.prisma.savedLook.findUnique({ where: { id } });
+      const meta = row?.items as { sharePublic?: boolean; beforeUrl?: string | null } | null;
+      if (!row || !row.imageUrl || !meta?.sharePublic) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Shared look not found' },
+        });
+        return;
+      }
+      let votes = { wear: 0, skip: 0 };
+      if (row.note) {
+        try {
+          const parsed = JSON.parse(row.note) as { wear?: number; skip?: number };
+          votes = { wear: parsed.wear ?? 0, skip: parsed.skip ?? 0 };
+        } catch {
+          votes = { wear: 0, skip: 0 };
+        }
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          id: row.id,
+          title: row.title,
+          occasion: row.occasion,
+          afterUrl: row.imageUrl,
+          beforeUrl: meta.beforeUrl ?? null,
+          votes,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/share/:id/vote', validate({ body: voteShareSchema }), async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      const { vote } = req.body as z.infer<typeof voteShareSchema>;
+      const row = await c.prisma.savedLook.findUnique({ where: { id } });
+      const meta = row?.items as { sharePublic?: boolean } | null;
+      if (!row || !meta?.sharePublic) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Shared look not found' },
+        });
+        return;
+      }
+      let votes = { wear: 0, skip: 0 };
+      if (row.note) {
+        try {
+          const parsed = JSON.parse(row.note) as { wear?: number; skip?: number };
+          votes = { wear: parsed.wear ?? 0, skip: parsed.skip ?? 0 };
+        } catch {
+          votes = { wear: 0, skip: 0 };
+        }
+      }
+      votes = {
+        wear: votes.wear + (vote === 'wear' ? 1 : 0),
+        skip: votes.skip + (vote === 'skip' ? 1 : 0),
+      };
+      await c.prisma.savedLook.update({
+        where: { id },
+        data: { note: JSON.stringify(votes) },
+      });
+      res.status(200).json({ success: true, data: { votes } });
     } catch (err) {
       next(err);
     }

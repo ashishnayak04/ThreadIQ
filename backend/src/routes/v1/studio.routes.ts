@@ -1,0 +1,108 @@
+import { Router } from 'express';
+import { z } from 'zod';
+
+import type { Container } from '../../config/container.js';
+import { authenticate, validate } from '../../middleware/index.js';
+import { ServiceUnavailableError } from '../../utils/api-error.js';
+
+const bodyScanSchema = z.object({
+  imageBase64: z.string().min(32),
+});
+
+const bodySpecsSchema = z.object({
+  body_build: z.enum(['slim', 'athletic', 'regular', 'broad']),
+  estimated_size: z.enum(['XS', 'S', 'M', 'L', 'XL']),
+  shoulder_ratio: z.number().min(0.5).max(2.5),
+  shoulder_width_label: z.enum(['narrow', 'balanced', 'broad']),
+  height_profile: z.enum(['petite', 'average', 'tall']),
+  skin_tone: z.enum(['fair', 'light-medium', 'medium', 'tan', 'deep']),
+  hair_color: z.enum(['black', 'dark-brown', 'brown', 'blonde', 'auburn', 'gray']),
+  hair_style: z.enum(['short', 'medium', 'long']),
+  confidence: z.number().min(0).max(1),
+  framing: z.enum(['full-body', 'upper-body', 'portrait']),
+  notes: z.array(z.string()).default([]),
+});
+
+const suggestOutfitsSchema = z.object({
+  specs: bodySpecsSchema,
+  occasion: z.string().trim().min(2).max(120),
+  weather: z.string().trim().max(60).optional(),
+  stylePreference: z.string().trim().max(120).optional(),
+});
+
+async function forwardToAiStudio<T>(
+  c: Container,
+  path: string,
+  payload: Record<string, unknown>,
+): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (c.env.AI_API_KEY) {
+    headers.Authorization = `Bearer ${c.env.AI_API_KEY}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${c.env.AI_SERVICE_URL}/api/v1/ai/studio${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(c.env.AI_TIMEOUT_MS),
+    });
+  } catch {
+    throw new ServiceUnavailableError('AI studio service is unreachable');
+  }
+
+  const json = (await response.json().catch(() => null)) as
+    | { success?: boolean; data?: T; detail?: string }
+    | null;
+
+  if (!response.ok || !json?.data) {
+    throw new ServiceUnavailableError(json?.detail || 'AI studio request failed');
+  }
+
+  return json.data;
+}
+
+export function createStudioRoutes(c: Container): Router {
+  const router = Router();
+  const auth = authenticate(c.tokenService);
+
+  router.post(
+    '/body-scan',
+    auth,
+    validate({ body: bodyScanSchema }),
+    async (req, res, next) => {
+      try {
+        const { imageBase64 } = req.body as z.infer<typeof bodyScanSchema>;
+        const data = await forwardToAiStudio(c, '/body-scan', { image_base64: imageBase64 });
+        res.status(200).json({ success: true, data });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/suggest-outfits',
+    auth,
+    validate({ body: suggestOutfitsSchema }),
+    async (req, res, next) => {
+      try {
+        const { specs, occasion, weather, stylePreference } = req.body as z.infer<
+          typeof suggestOutfitsSchema
+        >;
+        const data = await forwardToAiStudio(c, '/suggest-outfits', {
+          specs,
+          occasion,
+          weather,
+          style_preference: stylePreference,
+        });
+        res.status(200).json({ success: true, data });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  return router;
+}

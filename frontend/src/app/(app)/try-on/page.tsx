@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Download, Layers, Save, Sparkles, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Check, Download, Layers, Save, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/shared/page-header";
@@ -25,6 +25,7 @@ import {
   type StylingAdvice,
 } from "@/lib/api/studio";
 import type { PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
+import { tryOnApi } from "@/lib/api/try-on";
 import {
   useCreateTryOnJob,
   useSaveTryOnResult,
@@ -298,20 +299,27 @@ export default function TryOnStudioPage() {
         title="Virtual Try-On Studio"
         description="Scan your proportions on camera, confirm your specs and occasion, then preview curated outfits live."
         actions={
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
             {[
-              { num: 1, label: "Scan" },
-              { num: 2, label: "Specs" },
-              { num: 3, label: "Outfits" },
-              { num: 4, label: "Try-On" },
+              { num: 1 as StudioStep, label: "Scan", ready: true },
+              { num: 2 as StudioStep, label: "Specs", ready: Boolean(specs) },
+              { num: 3 as StudioStep, label: "Outfits", ready: outfits.length > 0 },
+              { num: 4 as StudioStep, label: "Try-On", ready: Boolean(selectedOutfit) },
             ].map((s) => (
-              <Badge
+              <button
                 key={s.num}
-                variant={step === s.num ? "default" : "outline"}
-                className="rounded-none"
+                type="button"
+                disabled={!s.ready}
+                onClick={() => s.ready && setStep(s.num)}
+                className="disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {s.num}. {s.label}
-              </Badge>
+                <Badge
+                  variant={step === s.num ? "default" : "outline"}
+                  className="rounded-none cursor-pointer"
+                >
+                  {s.num}. {s.label}
+                </Badge>
+              </button>
             ))}
           </div>
         }
@@ -715,12 +723,68 @@ export default function TryOnStudioPage() {
               actionLabel="Render HD Try-On"
               onCapture={handleRenderHdTryOn}
             />
+
+            {outfits.length > 1 ? (
+              <div className="space-y-2 border-t border-[#E5E0D8] pt-3">
+                <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                  Quick-Swap Garment Live
+                </p>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {outfits.map((item) => {
+                    const isSelected = item.id === selectedOutfit.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectOutfit(item)}
+                        className={`flex w-20 shrink-0 flex-col border text-left transition-colors ${
+                          isSelected
+                            ? "border-[#141312] bg-[#141312] text-[#FAF8F5]"
+                            : "border-[#E5E0D8] bg-white text-[#141312] hover:border-[#141312]"
+                        }`}
+                      >
+                        <div className="aspect-square w-full overflow-hidden bg-[#F2ECE1]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.garment_image_url}
+                            alt={item.title}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <span className="truncate px-1.5 py-1 text-[10px] font-medium">
+                          {item.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <div className="space-y-4 lg:col-span-5">
-            <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
-              HD Photorealistic Output
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
+                HD Photorealistic Output
+              </p>
+              {personFile &&
+              personPreviewUrl &&
+              !createJob.isPending &&
+              currentJob?.status !== "PENDING" &&
+              currentJob?.status !== "RUNNING" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    void handleRenderHdTryOn({ file: personFile, dataUrl: personPreviewUrl })
+                  }
+                >
+                  <Sparkles className="mr-1.5 size-3" />
+                  Render with Scan Photo
+                </Button>
+              ) : null}
+            </div>
             {resultUrl ? (
               personPreviewUrl ? (
                 <BeforeAfterSlider beforeUrl={personPreviewUrl} afterUrl={resultUrl} />
@@ -732,12 +796,32 @@ export default function TryOnStudioPage() {
               )
             ) : (
               <div className="flex aspect-[3/4] items-center justify-center overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
-                {currentJob?.status === "PENDING" || currentJob?.status === "RUNNING" ? (
+                {createJob.isPending ||
+                currentJob?.status === "PENDING" ||
+                currentJob?.status === "RUNNING" ? (
                   <div className="flex flex-col items-center gap-3 p-6 text-center">
                     <Spinner className="size-7" />
                     <p className="text-xs font-mono uppercase tracking-widest text-[#141312]">
-                      {currentJob.status === "PENDING" ? "Queued on free AI GPU…" : "Draping garment…"}
+                      {createJob.isPending
+                        ? "Uploading frame…"
+                        : currentJob?.status === "PENDING"
+                          ? "Queued on free AI GPU…"
+                          : "Draping fabric (~20–40s)…"}
                     </p>
+                    {currentJob ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          void tryOnApi.cancelJob(currentJob.id).catch(() => {});
+                          setActiveJobId(null);
+                        }}
+                      >
+                        <X className="mr-1 size-3.5" />
+                        Cancel
+                      </Button>
+                    ) : null}
                   </div>
                 ) : currentJob?.status === "FAILED" || currentJob?.status === "TIMED_OUT" ? (
                   <div className="p-6 text-center">
@@ -748,8 +832,8 @@ export default function TryOnStudioPage() {
                   </div>
                 ) : (
                   <div className="p-6 text-center text-xs text-[#6B665F]">
-                    Tap <strong>Render HD Try-On</strong> under the live camera to generate your photorealistic look.
-                    {personFile ? " Your camera frame is ready." : ""}
+                    Tap <strong>Render HD Try-On</strong> under the live camera, or{" "}
+                    <strong>Render with Scan Photo</strong> above to generate your photorealistic look.
                   </div>
                 )}
               </div>

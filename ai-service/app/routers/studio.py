@@ -14,6 +14,7 @@ from app.studio.schemas import (
     OutfitSuggestRequest,
     StudioApiSuccess,
 )
+from app.studio.size_predictor import predict_brand_sizes
 
 router = APIRouter(
     prefix="/ai/studio",
@@ -57,6 +58,7 @@ async def get_outfit_suggestions(payload: OutfitSuggestRequest) -> StudioApiSucc
             "occasion": payload.occasion,
             "outfits": [o.model_dump() for o in outfits],
             "styling_advice": styling_advice,
+            "brand_sizes": predict_brand_sizes(payload.specs),
         }
     )
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, RefreshCw, Sparkles, Upload } from "lucide-react";
+import { Camera, CameraOff, RefreshCw, Sparkles, Timer, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { studioApi } from "@/lib/api/studio";
@@ -36,6 +36,8 @@ export function LiveCameraOverlay({
   const [cameraState, setCameraState] = useState<"starting" | "live" | "denied">("starting");
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [cutoutUrl, setCutoutUrl] = useState<string | null>(null);
+  const [handsFree, setHandsFree] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [overlayScale, setOverlayScale] = useState(1.0);
   const [overlayYOffset, setOverlayYOffset] = useState(0.0);
   const [overlayOpacity, setOverlayOpacity] = useState(0.88);
@@ -102,7 +104,7 @@ export function LiveCameraOverlay({
     };
   }, [mode, garmentImageUrl]);
 
-  const handleSnap = () => {
+  const handleSnap = useCallback(() => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || video.readyState < 2) return;
@@ -137,7 +139,31 @@ export function LiveCameraOverlay({
       "image/jpeg",
       0.9,
     );
-  };
+  }, [landmarksSummary, mirrored, onCapture]);
+
+  // Hands-free 3-2-1 countdown when pose is locked
+  useEffect(() => {
+    if (!handsFree || cameraState !== "live" || !torsoBox.visible || busy) {
+      return;
+    }
+    let remaining = 3;
+    const tickTimer = setInterval(() => {
+      setCountdown(remaining);
+      if (remaining <= 0) {
+        clearInterval(tickTimer);
+        setCountdown(null);
+        setHandsFree(false);
+        handleSnap();
+      } else {
+        remaining -= 1;
+      }
+    }, 900);
+
+    return () => {
+      clearInterval(tickTimer);
+      setCountdown(null);
+    };
+  }, [handsFree, cameraState, torsoBox.visible, busy, handleSnap]);
 
   const handleUploadFallback = (file: File | undefined) => {
     if (!file) return;
@@ -246,6 +272,14 @@ export function LiveCameraOverlay({
           </div>
         ) : null}
 
+        {countdown !== null && countdown > 0 ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#141312]/30">
+            <span className="flex size-24 items-center justify-center border-2 border-[#FAF8F5] bg-[#141312]/80 font-serif text-5xl font-bold text-[#FAF8F5]">
+              {countdown}
+            </span>
+          </div>
+        ) : null}
+
         <canvas ref={canvasRef} className="hidden" />
       </div>
 
@@ -312,6 +346,19 @@ export function LiveCameraOverlay({
           >
             <Upload className="mr-1.5 size-3.5" />
             Upload
+          </Button>
+          <Button
+            type="button"
+            variant={handsFree ? "default" : "outline"}
+            size="sm"
+            disabled={cameraState !== "live" || busy}
+            onClick={() => {
+              setCountdown(null);
+              setHandsFree((v) => !v);
+            }}
+          >
+            <Timer className="mr-1.5 size-3.5" />
+            {handsFree ? "Cancel 3-2-1" : "3-2-1 Auto"}
           </Button>
         </div>
 

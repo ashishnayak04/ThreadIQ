@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Download, Save, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, Download, Save, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { Spinner } from "@/components/shared/spinner";
+import { BeforeAfterSlider } from "@/components/studio/before-after-slider";
 import { LiveCameraOverlay } from "@/components/studio/live-camera-overlay";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -116,6 +117,8 @@ export default function TryOnStudioPage() {
   const [weather, setWeather] = useState("");
   const [outfits, setOutfits] = useState<OutfitSuggestion[]>([]);
   const [selectedOutfit, setSelectedOutfit] = useState<OutfitSuggestion | null>(null);
+  const [customGarmentFile, setCustomGarmentFile] = useState<File | null>(null);
+  const customGarmentInputRef = useRef<HTMLInputElement>(null);
 
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const createJob = useCreateTryOnJob();
@@ -199,19 +202,38 @@ export default function TryOnStudioPage() {
   };
 
   const handleSelectOutfit = (outfit: OutfitSuggestion) => {
+    setCustomGarmentFile(null);
     setSelectedOutfit(outfit);
     setActiveJobId(null);
     setStep(4);
   };
 
-  const handleRenderHdTryOn = async ({ file }: { file: File; dataUrl: string }) => {
+  const handleUploadCustomGarment = (file: File | undefined) => {
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    setCustomGarmentFile(file);
+    setSelectedOutfit({
+      id: `custom-${Date.now()}`,
+      title: file.name.replace(/\.[^.]+$/, "") || "Custom Garment",
+      category: "upper_body",
+      garment_image_url: objectUrl,
+      color_palette: ["#141312", "#FAF8F5"],
+      fit_reason: "Your uploaded garment.",
+      occasion_match: occasion,
+      estimated_price_tier: "Own Wardrobe",
+    });
+    setActiveJobId(null);
+    setStep(4);
+  };
+
+  const handleRenderHdTryOn = async ({ file, dataUrl }: { file: File; dataUrl: string }) => {
     if (!selectedOutfit) return;
     setPersonFile(file);
+    setPersonPreviewUrl(dataUrl);
     try {
-      const garmentFile = await urlToImageFile(
-        selectedOutfit.garment_image_url,
-        `${selectedOutfit.id}.jpg`,
-      );
+      const garmentFile =
+        customGarmentFile ??
+        (await urlToImageFile(selectedOutfit.garment_image_url, `${selectedOutfit.id}.jpg`));
       const category =
         selectedOutfit.category === "lower_body"
           ? "BOTTOM"
@@ -450,10 +472,28 @@ export default function TryOnStudioPage() {
                 Pick any piece to open the 30fps pose-locked AR camera preview and HD virtual try-on.
               </p>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => setStep(2)}>
-              <ArrowLeft className="mr-1.5 size-3.5" />
-              Edit Specs
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => customGarmentInputRef.current?.click()}
+              >
+                <Upload className="mr-1.5 size-3.5" />
+                Upload Your Own Garment
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setStep(2)}>
+                <ArrowLeft className="mr-1.5 size-3.5" />
+                Edit Specs
+              </Button>
+              <input
+                ref={customGarmentInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => handleUploadCustomGarment(e.target.files?.[0])}
+              />
+            </div>
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -542,31 +582,39 @@ export default function TryOnStudioPage() {
             <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
               HD Photorealistic Output
             </p>
-            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
-              {currentJob?.status === "PENDING" || currentJob?.status === "RUNNING" ? (
-                <div className="flex flex-col items-center gap-3 p-6 text-center">
-                  <Spinner className="size-7" />
-                  <p className="text-xs font-mono uppercase tracking-widest text-[#141312]">
-                    {currentJob.status === "PENDING" ? "Queued on free AI GPU…" : "Draping garment…"}
-                  </p>
-                </div>
-              ) : resultUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={resultUrl} alt="HD Try-On Result" className="h-full w-full object-cover" />
-              ) : currentJob?.status === "FAILED" || currentJob?.status === "TIMED_OUT" ? (
-                <div className="p-6 text-center">
-                  <p className="text-sm font-semibold text-[#9E2A1B]">HD render failed</p>
-                  <p className="mt-1 text-xs text-[#6B665F]">
-                    {currentJob.failureMessage ?? "Free AI space was busy — tap Render HD to retry."}
-                  </p>
-                </div>
+            {resultUrl ? (
+              personPreviewUrl ? (
+                <BeforeAfterSlider beforeUrl={personPreviewUrl} afterUrl={resultUrl} />
               ) : (
-                <div className="p-6 text-center text-xs text-[#6B665F]">
-                  Tap <strong>Render HD Try-On</strong> under the live camera to generate your photorealistic look.
-                  {personFile ? " Your camera frame is ready." : ""}
+                <div className="flex aspect-[3/4] items-center justify-center overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={resultUrl} alt="HD Try-On Result" className="h-full w-full object-cover" />
                 </div>
-              )}
-            </div>
+              )
+            ) : (
+              <div className="flex aspect-[3/4] items-center justify-center overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
+                {currentJob?.status === "PENDING" || currentJob?.status === "RUNNING" ? (
+                  <div className="flex flex-col items-center gap-3 p-6 text-center">
+                    <Spinner className="size-7" />
+                    <p className="text-xs font-mono uppercase tracking-widest text-[#141312]">
+                      {currentJob.status === "PENDING" ? "Queued on free AI GPU…" : "Draping garment…"}
+                    </p>
+                  </div>
+                ) : currentJob?.status === "FAILED" || currentJob?.status === "TIMED_OUT" ? (
+                  <div className="p-6 text-center">
+                    <p className="text-sm font-semibold text-[#9E2A1B]">HD render failed</p>
+                    <p className="mt-1 text-xs text-[#6B665F]">
+                      {currentJob.failureMessage ?? "Free AI space was busy — tap Render HD to retry."}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="p-6 text-center text-xs text-[#6B665F]">
+                    Tap <strong>Render HD Try-On</strong> under the live camera to generate your photorealistic look.
+                    {personFile ? " Your camera frame is ready." : ""}
+                  </div>
+                )}
+              </div>
+            )}
 
             {resultUrl && currentJob ? (
               <div className="flex flex-wrap gap-2">

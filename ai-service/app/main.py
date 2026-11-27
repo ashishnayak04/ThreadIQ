@@ -21,7 +21,7 @@ from app.dependencies.container import get_prompt_repository
 from app.middleware.error_handler import register_exception_handlers
 from app.middleware.logging import AccessLogMiddleware
 from app.middleware.request_id import RequestIdMiddleware
-from app.routers import health, recommendations
+from app.routers import health, recommendations, studio, try_on
 
 AI_API_PREFIX = "/api/v1"
 
@@ -60,6 +60,8 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(recommendations.router, prefix=AI_API_PREFIX)
+    app.include_router(try_on.router, prefix=AI_API_PREFIX)
+    app.include_router(studio.router, prefix=AI_API_PREFIX)
 
     return app
 

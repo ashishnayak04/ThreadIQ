@@ -1,0 +1,54 @@
+"""Studio routes for camera body scanning and occasion outfit suggestions."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.dependencies.auth import require_service_key
+from app.studio.body_scanner import analyze_body_frame
+from app.studio.outfit_engine import suggest_outfits
+from app.studio.schemas import (
+    BodyScanRequest,
+    OutfitSuggestRequest,
+    StudioApiSuccess,
+)
+
+router = APIRouter(
+    prefix="/ai/studio",
+    tags=["studio"],
+    dependencies=[Depends(require_service_key)],
+)
+
+
+@router.post("/body-scan", response_model=StudioApiSuccess)
+async def scan_body(payload: BodyScanRequest) -> StudioApiSuccess:
+    try:
+        result = analyze_body_frame(payload.image_base64)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    return StudioApiSuccess(
+        data={
+            "specs": result.specs.model_dump(),
+            "analyzer": result.analyzer,
+        }
+    )
+
+
+@router.post("/suggest-outfits", response_model=StudioApiSuccess)
+async def get_outfit_suggestions(payload: OutfitSuggestRequest) -> StudioApiSuccess:
+    outfits = suggest_outfits(
+        specs=payload.specs,
+        occasion=payload.occasion,
+        weather=payload.weather,
+        style_preference=payload.style_preference,
+    )
+    return StudioApiSuccess(
+        data={
+            "occasion": payload.occasion,
+            "outfits": [o.model_dump() for o in outfits],
+        }
+    )

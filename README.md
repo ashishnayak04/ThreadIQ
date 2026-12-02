@@ -1,5 +1,7 @@
 # ThreadIQ
 
+Local manual testing: [startup, verified checks and current limits](docs/manual-testing.md). After building, run `./scripts/start-local.ps1` and open `http://localhost:3000/try-on`.
+
 ### AI-Powered Personal Fashion Intelligence Platform
 
 An AI-powered virtual fashion stylist that understands a user's preferences, occasions, budget, and conversation history to deliver personalized styling recommendations.

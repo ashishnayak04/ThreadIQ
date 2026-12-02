@@ -39,9 +39,9 @@ try {
 Push-Location (Join-Path $root "ai-service")
 try {
     Write-Host "[ai-service] ruff check" -ForegroundColor Yellow
-    Invoke-Gate $servicePython @('-m', 'ruff', 'check', 'app', 'tests')
+    Invoke-Gate $servicePython @('-m', 'ruff', 'check', 'app', 'tests', 'experiments')
     Write-Host "[ai-service] ruff format" -ForegroundColor Yellow
-    Invoke-Gate $servicePython @('-m', 'ruff', 'format', '--check', 'app', 'tests')
+    Invoke-Gate $servicePython @('-m', 'ruff', 'format', '--check', 'app', 'tests', 'experiments')
     Write-Host "[ai-service] mypy" -ForegroundColor Yellow
     Invoke-Gate $servicePython @('-m', 'mypy', 'app')
     Write-Host "[ai-service] pytest" -ForegroundColor Yellow

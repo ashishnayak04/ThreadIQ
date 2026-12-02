@@ -11,7 +11,8 @@
         "b8672440-ff0c-4952-bbab-f72f8aab03e3",
         "threadiq-existing-logo",
         "16737418-5135-4ab1-b599-811b35e47a90",
-        "f3121173-a88c-4176-aa5c-b4b023dbaba6"
+        "f3121173-a88c-4176-aa5c-b4b023dbaba6",
+        "2b61ea95-13e8-45a6-b2e2-423ef157a12b"
       ],
       "brandAssets": {
         "logo": {
@@ -51,8 +52,8 @@
       "drafts": {
         "fc85f85c-c2e4-4438-bfd8-bd66d4d69c6a": {
           "title": "ThreadIQ fitting room",
-          "visualDirection": "Cream and black editorial fashion studio; photograph first",
-          "currentVersion": 2
+          "visualDirection": "Result-first fashion fitting room: original clothing replaced in an AI-generated photo; original available only for comparison",
+          "currentVersion": 5
         }
       },
       "updatedAt": "2026-12-02T13:30:14.233927+00:00"

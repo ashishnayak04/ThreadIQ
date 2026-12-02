@@ -4,6 +4,10 @@ import type { Asset, TryOnJob, TryOnGarmentCategory, TryOnJobStatus } from '@pri
 
 import type { Env } from '../config/env.js';
 import type { Logger } from '../config/logger.js';
+import type {
+  IChatSessionRepository,
+  IRecommendationRepository,
+} from '../interfaces/repository.interface.js';
 import type { IAssetRepository, ITryOnJobRepository } from '../repositories/try-on.repository.js';
 import type { IObjectStore } from '../storage/object-store.js';
 import {
@@ -70,6 +74,8 @@ export interface TryOnQuotaPublic {
 }
 
 export interface TryOnServiceDeps {
+  chatSessionRepository: Pick<IChatSessionRepository, 'findByUserIdAndId'>;
+  recommendationRepository: Pick<IRecommendationRepository, 'findByUserIdAndId'>;
   jobRepository: ITryOnJobRepository;
   assetRepository: IAssetRepository;
   objectStore: IObjectStore;
@@ -145,6 +151,19 @@ export class TryOnService {
     }
 
     await this.assertQuota(userId);
+
+    if (
+      input.sessionId &&
+      !(await this.deps.chatSessionRepository.findByUserIdAndId(userId, input.sessionId))
+    ) {
+      throw new NotFoundError('Chat session not found');
+    }
+    if (
+      input.recommendationId &&
+      !(await this.deps.recommendationRepository.findByUserIdAndId(userId, input.recommendationId))
+    ) {
+      throw new NotFoundError('Recommendation not found');
+    }
 
     // Validate both files before storing either one, so a bad garment leaves no person photo behind.
     try {

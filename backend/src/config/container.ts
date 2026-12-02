@@ -139,6 +139,8 @@ export function createContainer(overrides: ContainerOverrides = {}): Container {
   );
 
   const tryOnService = new TryOnService({
+    chatSessionRepository,
+    recommendationRepository,
     jobRepository: tryOnJobRepository,
     assetRepository,
     objectStore,

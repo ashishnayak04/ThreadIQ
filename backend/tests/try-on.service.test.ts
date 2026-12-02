@@ -169,6 +169,8 @@ function createHarness(overrides: { env?: Partial<Env> } = {}) {
   const dispatcher: ITryOnDispatcher = { dispatch: vi.fn() };
 
   const service = new TryOnService({
+    chatSessionRepository: { findByUserIdAndId: vi.fn(async () => null) },
+    recommendationRepository: { findByUserIdAndId: vi.fn(async () => null) },
     jobRepository: jobRepository as unknown as ITryOnJobRepository,
     assetRepository: assetRepository as unknown as IAssetRepository,
     objectStore,
@@ -250,6 +252,23 @@ describe('TryOnService', () => {
       }),
     ).rejects.toBeInstanceOf(QuotaExceededError);
   });
+
+  it.each(['sessionId', 'recommendationId'] as const)(
+    'rejects unowned %s before storing photos',
+    async (field) => {
+      const { service, assets, dispatcher } = createHarness();
+      await expect(
+        service.createJob('user_1', {
+          personImage: validUpload(),
+          garmentImage: validUpload(),
+          clientRequestId: 'unowned-reference',
+          [field]: 'other-user-resource',
+        }),
+      ).rejects.toMatchObject({ statusCode: 404 });
+      expect(assets.size).toBe(0);
+      expect(dispatcher.dispatch).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not store the person photo when the garment is invalid', async () => {
     const { service, assets, dispatcher } = createHarness();

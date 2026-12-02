@@ -1,0 +1,268 @@
+{
+  "checked_on": "2026-12-02",
+  "scope": "Public upstream source and literature inspection; no new model inference or runtime benchmarks performed",
+  "plugin_status": {
+    "Parallel": "No callable tools exposed; provider-name discovery returned no usable connection",
+    "SciSpace": "No callable tools exposed; provider-name discovery returned no usable connection",
+    "Product Design": "Local context preflight, workflow requirements and existing product context used"
+  },
+  "repositories": [
+    {
+      "repository": "Drakit0/Try-On",
+      "url": "https://github.com/Drakit0/Try-On",
+      "head_tree": "64a8f5d3ae394b246e1ba9ab1e250fd12e0094da",
+      "branch": "main",
+      "license": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://api.github.com/licenses/mit",
+        "node_id": "MDc6TGljZW5zZTEz"
+      },
+      "archived": false,
+      "pushed_at": "2026-09-30T20:14:39Z"
+    },
+    {
+      "repository": "fashn-AI/fashn-human-parser",
+      "url": "https://github.com/fashn-AI/fashn-human-parser",
+      "head_tree": "f2771f2fb8655349e87e2869bbde7ace0bd06f2c",
+      "branch": "main",
+      "license": {
+        "key": "other",
+        "name": "Other",
+        "spdx_id": "NOASSERTION",
+        "url": null,
+        "node_id": "MDc6TGljZW5zZTA="
+      },
+      "archived": false,
+      "pushed_at": "2026-01-10T20:50:52Z"
+    },
+    {
+      "repository": "fashn-AI/fashn-vton-1.5",
+      "url": "https://github.com/fashn-AI/fashn-vton-1.5",
+      "head_tree": "7c0f10af3f91ad4048fe9729c470a13ef905d25a",
+      "branch": "main",
+      "license": {
+        "key": "other",
+        "name": "Other",
+        "spdx_id": "NOASSERTION",
+        "url": null,
+        "node_id": "MDc6TGljZW5zZTA="
+      },
+      "archived": false,
+      "pushed_at": "2026-02-01T22:30:29Z"
+    },
+    {
+      "repository": "franciszzj/Leffa",
+      "url": "https://github.com/franciszzj/Leffa",
+      "head_tree": "05a259104b6927607776c7edb3e86b75406f20aa",
+      "branch": "main",
+      "license": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://api.github.com/licenses/mit",
+        "node_id": "MDc6TGljZW5zZTEz"
+      },
+      "archived": false,
+      "pushed_at": "2025-09-12T09:17:13Z"
+    },
+    {
+      "repository": "SwayamInSync/clothes-virtual-try-on",
+      "url": "https://github.com/SwayamInSync/clothes-virtual-try-on",
+      "head_tree": "51130790b7ef9314ba35ab3975038fe759de2bc3",
+      "branch": "main",
+      "license": null,
+      "archived": false,
+      "pushed_at": "2024-11-19T05:45:23Z"
+    },
+    {
+      "repository": "TechAngelX/softwear",
+      "url": "https://github.com/TechAngelX/softwear",
+      "head_tree": "96da72dc1762bee3746a307e25e1b7f122dff8de",
+      "branch": "main",
+      "license": null,
+      "archived": false,
+      "pushed_at": "2026-06-13T20:15:52Z"
+    },
+    {
+      "repository": "VinAIResearch/SwiftTry",
+      "url": "https://github.com/VinAIResearch/SwiftTry",
+      "head_tree": "57d3f0b8b25509d4b650db68391c1ad11b86e833",
+      "branch": "master",
+      "license": {
+        "key": "bsd-3-clause",
+        "name": "BSD 3-Clause \"New\" or \"Revised\" License",
+        "spdx_id": "BSD-3-Clause",
+        "url": "https://api.github.com/licenses/bsd-3-clause",
+        "node_id": "MDc6TGljZW5zZTU="
+      },
+      "archived": false,
+      "pushed_at": "2025-06-09T12:10:20Z"
+    },
+    {
+      "repository": "vivoCameraResearch/Magic-TryOn",
+      "url": "https://github.com/vivoCameraResearch/Magic-TryOn",
+      "head_tree": "0ef4b17869d9cccc86c61f5b7ec656d365e0ae82",
+      "branch": "main",
+      "license": {
+        "key": "other",
+        "name": "Other",
+        "spdx_id": "NOASSERTION",
+        "url": null,
+        "node_id": "MDc6TGljZW5zZTA="
+      },
+      "archived": false,
+      "pushed_at": "2026-04-30T04:29:47Z"
+    }
+  ],
+  "direct_access_failures": [
+    {
+      "url": "https://api.github.com/repos/Zheng-Chong/CatVTON",
+      "result": "HTTP 404 during this session; official Hugging Face card remained readable"
+    },
+    {
+      "url": "https://api.github.com/repos/Zheng-Chong/CatV2TON",
+      "result": "HTTP 404 during this session; indexed repository documentation and official weight card remained readable"
+    }
+  ],
+  "inspected_source_fingerprints": [
+    {
+      "local_research_label": "drakit-overlay",
+      "sha256": "babc71dba87bd908c1e089adc5833f68eb2fa343154dc8f93201c3b56847274a",
+      "bytes": 20749
+    },
+    {
+      "local_research_label": "drakit-readme",
+      "sha256": "d995aa346efa68f7c7e8e16586b6235857ed193cbca60985e2f917222f8f273c",
+      "bytes": 3684
+    },
+    {
+      "local_research_label": "drakit-segmenter",
+      "sha256": "91cccd8fd147c0a4e14316032a847d38ac9c516a7da8e98ebdfa7f437ed608e5",
+      "bytes": 17002
+    },
+    {
+      "local_research_label": "fashn-license",
+      "sha256": "d3d48102851b3bf5533a42571977cf7f635a6599b64b61d31ebd594fbf5f6f18",
+      "bytes": 11026
+    },
+    {
+      "local_research_label": "fashn-pipeline",
+      "sha256": "1d99d4d97999f779a93d67a311ae61a0c00bed640e6bb3e9095b836645117ad3",
+      "bytes": 13110
+    },
+    {
+      "local_research_label": "fashn-readme",
+      "sha256": "1ea1829360e7a3c0f5ac2367aad1ff83a96d36a01874aef18584a1edaf09213b",
+      "bytes": 4885
+    },
+    {
+      "local_research_label": "leffa-readme",
+      "sha256": "589dde27ea8880591cb4d0a7946124231e12a55e6715f2ae4ab045b7106f73eb",
+      "bytes": 5352
+    },
+    {
+      "local_research_label": "parser-license",
+      "sha256": "e4b48e9d53f37a123720ccfa8fcb3780f30efe3da0342a7cb26ef9242bc6963f",
+      "bytes": 470
+    },
+    {
+      "local_research_label": "parser-upstream-license",
+      "sha256": "b5a6a3804b12c1b4d37e1e45bcc31761a2e69064fd75b48da13d62e30d69b406",
+      "bytes": 4129
+    },
+    {
+      "local_research_label": "softwear-physics",
+      "sha256": "2ee00896d6efc6892ae09918ada38196120baa0297597a91c7f9a011b8841cee",
+      "bytes": 1828
+    },
+    {
+      "local_research_label": "softwear-pose",
+      "sha256": "c70d5c737b6c2d63f7cda3f1ef32190f28a83e10eb9ac2f97540bf3a218885f6",
+      "bytes": 5586
+    },
+    {
+      "local_research_label": "softwear-readme",
+      "sha256": "6ec92c82c0f85efd8808e0446ad77c72df8762f7458fb4581f99d507b17704ba",
+      "bytes": 1838
+    },
+    {
+      "local_research_label": "streamdiffusion-readme",
+      "sha256": "4d30f49ed5f740b323d4667d7d5d55a763d0475af3a7381b0722c3298a20dc98",
+      "bytes": 13215
+    },
+    {
+      "local_research_label": "swayam-readme",
+      "sha256": "e5e1f1de3a187982e857e9ff9407126776ba99e0723373547c1c183ce54ede12",
+      "bytes": 2178
+    },
+    {
+      "local_research_label": "swifttry-readme",
+      "sha256": "b16d64b6541a04dec41db4dda5be7ed432af95ce7e54f1c5e2819e107f8e3039",
+      "bytes": 9455
+    }
+  ],
+  "additional_primary_sources": [
+    {
+      "url": "https://huggingface.co/fashn-ai/fashn-vton-1.5",
+      "kind": "model card",
+      "finding": "Image model, main weights Apache-2.0; approximately 5s H100, approximately 8GB VRAM are upstream claims"
+    },
+    {
+      "url": "https://github.com/NVlabs/SegFormer/blob/master/LICENSE",
+      "kind": "dependency license",
+      "finding": "Section 3.3 restricts non-NVIDIA use to noncommercial research or evaluation; inherited by FASHN parser"
+    },
+    {
+      "url": "https://huggingface.co/franciszzj/Leffa",
+      "kind": "model card",
+      "finding": "MIT tag; 6s A100 image inference claim; component rights separate"
+    },
+    {
+      "url": "https://huggingface.co/zhengchong/CatV2TON",
+      "kind": "weight card",
+      "finding": "CC BY-NC-ND 4.0 tag; card body empty"
+    },
+    {
+      "url": "https://huggingface.co/NMHung/SwiftTry",
+      "kind": "weight page",
+      "finding": "Linked checkpoints available; no model card shown"
+    },
+    {
+      "url": "https://arxiv.org/html/2611.30461v1",
+      "kind": "preprint",
+      "finding": "LiveMirror asynchronous keyframe approach and author-reported measurements; no verified official runnable release"
+    },
+    {
+      "url": "https://arxiv.org/html/2608.26714v2",
+      "kind": "preprint",
+      "finding": "LiveVVT rolling-streaming approach and author-reported measurements; no verified official runnable release"
+    },
+    {
+      "url": "https://streamdiffusionv2.github.io/",
+      "kind": "author project page",
+      "finding": "Headline performance uses four H100 GPUs, not a ThreadIQ benchmark"
+    },
+    {
+      "url": "https://github.com/google-ai-edge/mediapipe-samples-web/blob/main/src/workers/pose-landmarker.worker.ts",
+      "kind": "official sample",
+      "finding": "Worker-based pose inference pattern"
+    },
+    {
+      "url": "https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter",
+      "kind": "official documentation",
+      "finding": "Segmentation categories depend on selected model"
+    },
+    {
+      "url": "https://github.com/aiortc/aiortc",
+      "kind": "transport implementation",
+      "finding": "Python WebRTC, BSD-3-Clause code"
+    },
+    {
+      "url": "https://github.com/fashn-AI/fashn-vton-1.5/blob/main/src/fashn_vton/preprocessing/agnostic.py",
+      "kind": "source code",
+      "finding": "Both disabled-masking branches return image data unchanged; parser-free flat-lay adapter is a proposed experiment, not validated"
+    }
+  ]
+}

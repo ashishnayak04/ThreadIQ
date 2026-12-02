@@ -43,21 +43,22 @@ body{margin:0;background:#faf8f5;color:#141312;font:16px/1.65 system-ui,sans-ser
 </tbody>
 </table>
 
-<h2>Proposed visual direction</h2>
-<p>The revised Superdesign draft uses a large generated-photo stage, original/result comparison, quiet navigation and a compact garment panel. It shows the actual successful model output, with the pink blouse replaced. <strong>Visual implementation awaits approval of this revised result-first draft.</strong></p>
+<h2>Implemented visual direction</h2>
+<p>The revised Superdesign draft uses a large generated-photo stage, original/result comparison, quiet navigation and a compact garment panel. It shows the actual successful model output, with the pink blouse replaced. <strong>The user approved this version, and the result-first fitting room is implemented.</strong></p>
 <p><a href="https://p.superdesign.dev/draft/fc85f85c-c2e4-4438-bfd8-bd66d4d69c6a">Open the Superdesign draft</a> · <a href="https://superdesign.dev/teams/60cba2ca-08b9-4e81-834d-2ed18e30babd/projects/1febc57a-6303-4b74-9d76-c914b9817e7f">Open the design canvas</a></p>
 <figure><img src="14-superdesign-proposal.png" alt="Proposed result-first fitting room showing the blue garment replacing the original pink blouse"><figcaption>Design proposal, not a screenshot of the implemented app. The photo inside it is an actual generated model result.</figcaption></figure>
 
+<figure><img src="16-finished-real-result.png" alt="Implemented fitting room with actual clothing replacement"><figcaption>Implemented app, using a historical successful model output replayed through an isolated audit account. This is not a fresh hosted inference.</figcaption></figure>
 <h2>Validation</h2>
 <table><tr><th>Check</th><th>Result</th></tr>
-<tr><td>Backend tests</td><td>53 passed</td></tr>
+<tr><td>Backend tests</td><td>55 passed</td></tr>
 <tr><td>AI service tests</td><td>91 passed after the provider-capacity regression test</td></tr>
 <tr><td>Backend lint, typecheck, format and production build</td><td>Passed</td></tr>
 <tr><td>AI lint, format and strict type checking</td><td>Passed</td></tr>
-<tr><td>Frontend lint, typecheck and production build</td><td>Passed before the proposed visual redesign</td></tr>
+<tr><td>Frontend lint, typecheck and production build</td><td>Passed with the implemented visual redesign</td></tr>
 <tr><td>Shared contracts typecheck and build</td><td>Passed</td></tr>
-<tr><td>Browser flow with fake provider</td><td>Upload, category change, generation, displayed images, saving, sharing, mobile upload, scan and suggestions passed; no page exceptions or API failures in the final run</td></tr>
-<tr><td>Simulated camera</td><td>Camera stream, MediaPipe loading, pose tracking and garment placement passed; no page exceptions</td></tr>
+<tr><td>Browser flow with fake provider</td><td>Approved UI: photo-first entry, one generated image without an overlay, original/result toggle, compare, download, save, public sharing, garment switching while retaining the person, dress-category fake generation, optional suggestions and mobile width checks passed; no page exceptions or API failures</td></tr>
+<tr><td>Simulated camera</td><td>New photo-capture flow: explicit camera request, countdown, captured photo, stream cleanup and no MediaPipe dependency passed. Permission-denied recovery also passed; no page exceptions</td></tr>
 <tr><td>Live HTTP regression checks</td><td>13 passed: scan, profile save/reload, uploaded cutout, invalid image, cross-user access, durable saved image, public sharing without the original photo, voting validation and oversized-upload handling</td></tr>
 <tr><td>Real hosted model</td><td>One standalone generation succeeded; later full-stack attempts were blocked by free GPU quota and an unhealthy fallback Space</td></tr>
 </table>
@@ -70,7 +71,7 @@ body{margin:0;background:#faf8f5;color:#141312;font:16px/1.65 system-ui,sans-ser
 <li><strong>Live experience:</strong> keep generation distinct from the camera. A proposed next stage is person/arm segmentation, deformable garment alignment and inference in a worker, followed by motion and temporal-consistency testing. A flat image overlay cannot establish real-time fabric behavior.</li>
 <li><strong>Fit accuracy:</strong> body estimates and generic brand rules cannot establish actual garment size. Accurate sizing needs garment dimensions, size charts and validation against real try-ons.</li>
 <li><strong>Storage and deployment:</strong> move durable snapshots from database data URIs to private object storage with renewable reads; configure public API URLs, HTTPS, retention, controlled outbound URL fetching and deployment monitoring.</li>
-<li><strong>Accessibility:</strong> enable zoom, increase small labels and touch targets, test focus and screen-reader flows, and respect reduced motion. Screenshot review and the automated flows do not establish WCAG conformance.</li>
+<li><strong>Accessibility:</strong> zoom and reduced motion are enabled, and mobile controls have larger targets. Complete a dedicated keyboard, screen-reader and contrast audit before claiming WCAG conformance.</li>
 </ol>
 
 <h2>Model sources</h2>

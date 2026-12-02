@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "simulated": true,
+  "checks": [
+    "explicit camera opening",
+    "live feed",
+    "hands-free capture",
+    "return to photo",
+    "all tracks stopped",
+    "no unnecessary pose-model downloads"
+  ],
+  "errors": []
+}

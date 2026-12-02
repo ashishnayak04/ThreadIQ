@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "errors": [],
+  "failures": [],
+  "checks": [
+    "photo-first entry",
+    "camera opt-in",
+    "historical real-result replay",
+    "single image with no overlay",
+    "original/result switch",
+    "before-after compare",
+    "download",
+    "save",
+    "public sharing",
+    "garment switch preserves photo",
+    "dress-category fake generation",
+    "optional suggestions",
+    "mobile no overflow",
+    "camera-denied recovery"
+  ],
+  "note": "Visual result uses the earlier real model output replayed through a test account. Fresh generation uses the fake provider because free GPU quota is exhausted."
+}

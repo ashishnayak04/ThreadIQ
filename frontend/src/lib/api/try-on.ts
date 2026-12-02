@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api/client";
+import { apiRequest, refreshAccessToken } from "@/lib/api/client";
 import type {
   Paginated,
   SavedLook,
@@ -48,17 +48,10 @@ async function postMultipart<T>(path: string, form: FormData): Promise<T> {
 
   let res = await doFetch(token ?? undefined);
 
-  if (res.status === 401 && token) {
-    const { apiRequest: refreshHelper } = await import("@/lib/api/client");
-    // Trigger the shared single-flight refresh by calling a cheap authed endpoint.
-    try {
-      await refreshHelper("/auth/me");
-    } catch {
-      /* session expired handling lives in apiRequest */
-    }
-    const fresh = (await import("@/lib/store/auth")).useAuthStore.getState().accessToken;
-    // FormData can only be consumed once; rebuild on retry.
-    res = await doFetch(fresh ?? undefined);
+  if (res.status === 401) {
+    const fresh = await refreshAccessToken();
+    // FormData can be reused; fetch creates a new multipart request each time.
+    if (fresh) res = await doFetch(fresh);
   }
 
   const json = (await res.json().catch(() => null)) as

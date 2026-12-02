@@ -18,6 +18,9 @@ export function LookCard({
   deleting?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const items = Array.isArray(look.items) ? look.items : [];
+  const isPublicShare =
+    !Array.isArray(look.items) && look.items?.sharePublic === true;
 
   return (
     <>
@@ -28,7 +31,19 @@ export function LookCard({
           className="relative block w-full text-left p-4 pb-0 cursor-pointer focus:outline-none"
           aria-label={`Open ${look.title}`}
         >
-          <LookVisual colors={(look.items ?? []).map((i) => i.suggestedColor)} ratio="portrait" />
+          {look.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={look.imageUrl}
+              alt={look.title}
+              className="aspect-[3/4] w-full object-contain bg-[#F2ECE1]"
+            />
+          ) : (
+            <LookVisual
+              colors={items.map((i) => i.suggestedColor)}
+              ratio="portrait"
+            />
+          )}
           {look.occasion ? (
             <span className="absolute left-6 top-6 border border-[#141312] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-[#141312]">
               {look.occasion}
@@ -61,7 +76,7 @@ export function LookCard({
             </button>
           </div>
 
-          {look.note ? (
+          {look.note && !isPublicShare ? (
             <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#524F4A] font-sans">
               {look.note}
             </p>
@@ -73,11 +88,11 @@ export function LookCard({
               onClick={() => setOpen(true)}
               className="inline-flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-[#141312] hover:underline"
             >
-              <span>Inspect Specimen</span>
+              <span>View look</span>
               <ArrowUpRight className="size-3" />
             </button>
             <span className="font-mono text-[10px] text-[#6B665F]">
-              {look.items?.length ?? 0} PIECES
+              {items.length} PIECES
             </span>
           </div>
         </div>
@@ -94,9 +109,12 @@ export function LookGridEmpty() {
       <div className="border border-[#141312] p-3 bg-white">
         <Heart className="size-6 text-[#141312]" />
       </div>
-      <h2 className="font-display text-xl font-bold text-[#141312]">No Looks Saved Yet</h2>
+      <h2 className="font-display text-xl font-bold text-[#141312]">
+        No Looks Saved Yet
+      </h2>
       <p className="max-w-sm text-xs sm:text-sm leading-relaxed text-[#524F4A]">
-        When your AI stylist generates an outfit you love, click the save button to keep it in your wardrobe lookbook.
+        When your AI stylist generates an outfit you love, click the save button
+        to keep it in your wardrobe lookbook.
       </p>
     </div>
   );

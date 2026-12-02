@@ -25,6 +25,9 @@ npm-debug.log*
 # Temporary / scratch files (e.g. ad-hoc smoke scripts)
 *.tmp.ts
 *.tmp.js
+.tmp-browser/
+backend/storage/
+.superdesign/tmp/
 
 # OS
 .DS_Store

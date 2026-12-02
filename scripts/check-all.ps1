@@ -3,6 +3,16 @@
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
+$servicePython = Join-Path $root 'ai-service/.venv/Scripts/python.exe'
+if (-not (Test-Path -LiteralPath $servicePython)) { $servicePython = 'python' }
+
+function Invoke-Gate {
+    param([string]$Executable, [string[]]$Arguments)
+    & $Executable @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "Verification failed (exit $LASTEXITCODE): $Executable $($Arguments -join ' ')"
+    }
+}
 
 Write-Host ""
 Write-Host "=== ThreadIQ verification ===" -ForegroundColor Cyan
@@ -12,15 +22,15 @@ Write-Host ""
 Push-Location (Join-Path $root "backend")
 try {
     Write-Host "[backend] typecheck" -ForegroundColor Yellow
-    npm run typecheck
+    Invoke-Gate npm @('run', 'typecheck')
     Write-Host "[backend] lint" -ForegroundColor Yellow
-    npm run lint
+    Invoke-Gate npm @('run', 'lint')
     Write-Host "[backend] format:check" -ForegroundColor Yellow
-    npm run format:check
+    Invoke-Gate npm @('run', 'format:check')
     Write-Host "[backend] build" -ForegroundColor Yellow
-    npm run build
+    Invoke-Gate npm @('run', 'build')
     Write-Host "[backend] test" -ForegroundColor Yellow
-    npm test
+    Invoke-Gate npm @('test')
 } finally {
     Pop-Location
 }
@@ -29,13 +39,13 @@ try {
 Push-Location (Join-Path $root "ai-service")
 try {
     Write-Host "[ai-service] ruff check" -ForegroundColor Yellow
-    ruff check app tests
+    Invoke-Gate $servicePython @('-m', 'ruff', 'check', 'app', 'tests')
     Write-Host "[ai-service] ruff format" -ForegroundColor Yellow
-    ruff format --check app tests
+    Invoke-Gate $servicePython @('-m', 'ruff', 'format', '--check', 'app', 'tests')
     Write-Host "[ai-service] mypy" -ForegroundColor Yellow
-    mypy app
+    Invoke-Gate $servicePython @('-m', 'mypy', 'app')
     Write-Host "[ai-service] pytest" -ForegroundColor Yellow
-    pytest -q
+    Invoke-Gate $servicePython @('-m', 'pytest', '-q')
 } finally {
     Pop-Location
 }
@@ -44,9 +54,9 @@ try {
 Push-Location (Join-Path $root "frontend")
 try {
     Write-Host "[frontend] lint" -ForegroundColor Yellow
-    npm run lint
+    Invoke-Gate npm @('run', 'lint')
     Write-Host "[frontend] build" -ForegroundColor Yellow
-    npm run build
+    Invoke-Gate npm @('run', 'build')
 } finally {
     Pop-Location
 }
@@ -55,9 +65,9 @@ try {
 Push-Location (Join-Path $root "shared")
 try {
     Write-Host "[shared] typecheck" -ForegroundColor Yellow
-    npm run typecheck
+    Invoke-Gate npm @('run', 'typecheck')
     Write-Host "[shared] build" -ForegroundColor Yellow
-    npm run build
+    Invoke-Gate npm @('run', 'build')
 } finally {
     Pop-Location
 }

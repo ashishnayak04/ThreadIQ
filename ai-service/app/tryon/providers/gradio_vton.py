@@ -12,6 +12,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 import httpx
 
@@ -58,6 +59,7 @@ class GradioVtonProvider:
                 person_bytes,
                 garment_bytes,
                 category,
+                max(0.1, timeout_s - (time.monotonic() - start)),
             ),
             timeout=timeout_s,
         )
@@ -82,28 +84,55 @@ class GradioVtonProvider:
         person_bytes: bytes,
         garment_bytes: bytes,
         category: TryOnCategory,
+        timeout_s: float = 90.0,
     ) -> tuple[bytes, str, str]:
         from gradio_client import Client, handle_file  # type: ignore[import-untyped]
+        from PIL import Image
+
+        deadline = time.monotonic() + timeout_s
+
+        def predict(client: Any, **kwargs: Any) -> Any:
+            job = client.submit(**kwargs)
+            try:
+                return job.result(timeout=max(0.1, deadline - time.monotonic()))
+            except TimeoutError:
+                job.cancel()
+                raise
 
         with tempfile.TemporaryDirectory(prefix="threadiq_vton_") as tmpdir:
             person_path = Path(tmpdir) / "person.jpg"
             garment_path = Path(tmpdir) / "garment.jpg"
             person_path.write_bytes(person_bytes)
             garment_path.write_bytes(garment_bytes)
+            mask_path = Path(tmpdir) / "mask.png"
+            with Image.open(person_path) as person_image:
+                Image.new("L", person_image.size, 0).save(mask_path)
 
             last_error: Exception | None = None
             for space_id in self._spaces:
+                if "IDM-VTON" in space_id and category not in ("TOP", "UNKNOWN"):
+                    continue
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Try-on provider queue timed out")
                 try:
-                    client = Client(space_id, token=self._hf_token)
+                    client = Client(
+                        space_id,
+                        token=self._hf_token,
+                        verbose=False,
+                        analytics_enabled=False,
+                        httpx_kwargs={"timeout": max(0.1, deadline - time.monotonic())},
+                    )
                     if "IDM-VTON" in space_id:
-                        res = client.predict(
+                        # This demo masks only the upper body; use CatVTON for other categories.
+                        res = predict(
+                            client,
                             dict={
                                 "background": handle_file(str(person_path)),
                                 "layers": [],
                                 "composite": None,
                             },
                             garm_img=handle_file(str(garment_path)),
-                            garment_des=f"stylish {category.replace('_', ' ')} garment",
+                            garment_des="upper body garment",
                             is_checked=True,
                             is_checked_crop=False,
                             denoise_steps=24,
@@ -112,11 +141,19 @@ class GradioVtonProvider:
                         )
                         out_path = res[0] if isinstance(res, (list, tuple)) else res
                     else:
-                        cloth_type = "upper" if category == "upper_body" else (
-                            "lower" if category == "lower_body" else "overall"
-                        )
-                        res = client.predict(
-                            person_image=handle_file(str(person_path)),
+                        cloth_type = {
+                            "TOP": "upper",
+                            "BOTTOM": "lower",
+                            "ONE_PIECE": "overall",
+                            "UNKNOWN": "upper",
+                        }[category]
+                        res = predict(
+                            client,
+                            person_image={
+                                "background": handle_file(str(person_path)),
+                                "layers": [handle_file(str(mask_path))],
+                                "composite": None,
+                            },
                             cloth_image=handle_file(str(garment_path)),
                             cloth_type=cloth_type,
                             num_inference_steps=30,
@@ -135,6 +172,8 @@ class GradioVtonProvider:
                     raw = Path(str(out_path)).read_bytes()
                     mime = "image/png" if raw[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
                     return raw, mime, space_id
+                except TimeoutError:
+                    raise
                 except Exception as exc:
                     last_error = exc
                     continue

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import type { Container } from '../../config/container.js';
 import { authenticate, validate } from '../../middleware/index.js';
-import { ServiceUnavailableError } from '../../utils/api-error.js';
+import { ServiceUnavailableError, ValidationError } from '../../utils/api-error.js';
 
 const poseLandmarksSchema = z.object({
   shoulder_width_norm: z.number().gt(0).lte(1),
@@ -44,7 +44,7 @@ const suggestOutfitsSchema = z.object({
 });
 
 const garmentCutoutSchema = z.object({
-  imageUrl: z.string().url().max(2048),
+  imageUrl: z.string().min(8).max(2000000),
 });
 
 const saveSpecsSchema = z.object({
@@ -101,11 +101,18 @@ async function forwardToAiStudio<T>(
     throw new ServiceUnavailableError('AI studio service is unreachable');
   }
 
-  const json = (await response.json().catch(() => null)) as
-    | { success?: boolean; data?: T; detail?: string }
-    | null;
+  const json = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: T;
+    detail?: string;
+  } | null;
 
   if (!response.ok || !json?.data) {
+    if (response.status === 422) {
+      throw new ValidationError(
+        typeof json?.detail === 'string' ? json.detail : 'Please check the image and try again',
+      );
+    }
     throw new ServiceUnavailableError(json?.detail || 'AI studio request failed');
   }
 
@@ -116,26 +123,19 @@ export function createStudioRoutes(c: Container): Router {
   const router = Router();
   const auth = authenticate(c.tokenService);
 
-  router.post(
-    '/body-scan',
-    auth,
-    validate({ body: bodyScanSchema }),
-    async (req, res, next) => {
-      try {
-        const { imageBase64, heightCm, poseLandmarks } = req.body as z.infer<
-          typeof bodyScanSchema
-        >;
-        const data = await forwardToAiStudio(c, '/body-scan', {
-          image_base64: imageBase64,
-          height_cm: heightCm ?? null,
-          pose_landmarks: poseLandmarks ?? null,
-        });
-        res.status(200).json({ success: true, data });
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
+  router.post('/body-scan', auth, validate({ body: bodyScanSchema }), async (req, res, next) => {
+    try {
+      const { imageBase64, heightCm, poseLandmarks } = req.body as z.infer<typeof bodyScanSchema>;
+      const data = await forwardToAiStudio(c, '/body-scan', {
+        image_base64: imageBase64,
+        height_cm: heightCm ?? null,
+        pose_landmarks: poseLandmarks ?? null,
+      });
+      res.status(200).json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   router.post(
     '/suggest-outfits',

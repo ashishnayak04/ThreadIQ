@@ -19,7 +19,7 @@ export interface ImageValidationLimits {
 const DEFAULT_LIMITS: Required<ImageValidationLimits> = {
   minBytes: 1024,
   maxBytes: 10 * 1024 * 1024,
-  minDimension: 512,
+  minDimension: 256,
   maxDimension: 4096,
 };
 
@@ -71,7 +71,10 @@ export function validateImageBuffer(
 
   // Dimension checks are best-effort: if the parser cannot read them we still
   // accept a valid magic-byte image rather than rejecting a good upload.
-  const minDim = Math.min(probe.widthPx ?? merged.minDimension, probe.heightPx ?? merged.minDimension);
+  const minDim = Math.min(
+    probe.widthPx ?? merged.minDimension,
+    probe.heightPx ?? merged.minDimension,
+  );
   const maxDim = Math.max(probe.widthPx ?? 0, probe.heightPx ?? 0);
 
   if (probe.widthPx !== null && probe.heightPx !== null) {
@@ -129,8 +132,10 @@ function probeJpeg(buffer: Buffer): { widthPx: number | null; heightPx: number |
 function probeWebp(buffer: Buffer): { widthPx: number | null; heightPx: number | null } {
   const format = buffer.subarray(12, 16).toString('ascii');
   if (format === 'VP8X' && buffer.length >= 30) {
-    const width = 1 + (readByte(buffer, 24) | (readByte(buffer, 25) << 8) | (readByte(buffer, 26) << 16));
-    const height = 1 + (readByte(buffer, 27) | (readByte(buffer, 28) << 8) | (readByte(buffer, 29) << 16));
+    const width =
+      1 + (readByte(buffer, 24) | (readByte(buffer, 25) << 8) | (readByte(buffer, 26) << 16));
+    const height =
+      1 + (readByte(buffer, 27) | (readByte(buffer, 28) << 8) | (readByte(buffer, 29) << 16));
     return { widthPx: width, heightPx: height };
   }
   if (format === 'VP8 ' && buffer.length >= 30) {

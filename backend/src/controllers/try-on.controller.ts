@@ -70,10 +70,7 @@ export function createTryOnController(c: Container) {
   });
 
   const retryJob = asyncHandler(async (req, res) => {
-    const { job, quota } = await tryOnService.retryJob(
-      req.user!.id,
-      getRouteParam(req, 'jobId'),
-    );
+    const { job, quota } = await tryOnService.retryJob(req.user!.id, getRouteParam(req, 'jobId'));
     res.status(201).json(successResponse({ job, quota }));
   });
 
@@ -118,6 +115,7 @@ export function createTryOnController(c: Container) {
     // Helmet sets X-Content-Type-Options: nosniff — browsers refuse to render
     // <img> unless Content-Type is an actual image MIME type.
     res.setHeader('Content-Type', asset.mimeType);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('Cache-Control', 'private, max-age=300');
     stream.pipe(res);
   });
@@ -132,11 +130,19 @@ export function createTryOnController(c: Container) {
       return;
     }
 
-    const resultUrl = await tryOnService.getAssetUrl(req.user!.id, job.resultAssetId);
+    const asset = await assetRepository.findByUserIdAndId(req.user!.id, job.resultAssetId);
+    if (!asset || asset.status !== 'READY') {
+      res
+        .status(404)
+        .json({ success: false, error: { code: 'NOT_FOUND', message: 'Result image not found' } });
+      return;
+    }
+    // Save a self-contained snapshot: a ten-minute signed URL is not a durable saved look.
+    const image = await objectStore.get(asset.storageKey);
     const savedLook = await savedLookService.createManual(req.user!.id, {
       title: job.garmentLabel ?? 'Virtual try-on',
       description: 'AI-generated virtual try-on result',
-      imageUrl: resultUrl.url,
+      imageUrl: `data:${asset.mimeType};base64,${image.toString('base64')}`,
       note: (req.body as { note?: string } | undefined)?.note,
       meta: { tryOnJobId: job.id },
     });

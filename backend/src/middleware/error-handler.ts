@@ -7,6 +7,7 @@ import { ApiError } from '../utils/api-error.js';
 import { errorResponse } from '../utils/api-response.js';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
+import { MulterError } from 'multer';
 
 interface MappedError {
   status: number;
@@ -31,6 +32,17 @@ export function mapToResponseError(error: unknown): MappedError {
       code: ErrorCodes.VALIDATION_ERROR,
       message: 'Validation failed',
       details: { fields: error.flatten() },
+    };
+  }
+
+  if (error instanceof MulterError) {
+    const tooLarge = error.code === 'LIMIT_FILE_SIZE';
+    return {
+      status: tooLarge ? 413 : 422,
+      code: tooLarge ? ErrorCodes.PAYLOAD_TOO_LARGE : ErrorCodes.VALIDATION_ERROR,
+      message: tooLarge
+        ? 'Each image must be under 10 MB'
+        : 'Please upload one person image and one garment image',
     };
   }
 

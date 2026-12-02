@@ -29,7 +29,7 @@ interface RequestOptions {
 let refreshPromise: Promise<string | null> | null = null;
 
 /** Single-flight refresh: reuses one in-flight POST /auth/refresh for all waiters. */
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {

@@ -20,15 +20,27 @@ export function LookDetailDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const items = Array.isArray(look.items) ? look.items : [];
+  const isPublicShare =
+    !Array.isArray(look.items) && look.items?.sharePublic === true;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto gap-6 sm:max-w-xl bg-[#FAF8F5] border border-[#141312] p-8 rounded-none">
         <div className="mx-auto w-full max-w-[300px]">
-          <LookVisual
-            ratio="portrait"
-            colors={(look.items ?? []).map((i) => i.suggestedColor)}
-            className="border border-[#141312]"
-          />
+          {look.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={look.imageUrl}
+              alt={look.title}
+              className="w-full object-contain border border-[#141312]"
+            />
+          ) : (
+            <LookVisual
+              ratio="portrait"
+              colors={items.map((i) => i.suggestedColor)}
+              className="border border-[#141312]"
+            />
+          )}
         </div>
 
         <DialogHeader className="space-y-2 text-left">
@@ -52,23 +64,29 @@ export function LookDetailDialog({
           ) : null}
         </DialogHeader>
 
-        {look.note ? (
+        {look.note && !isPublicShare ? (
           <div className="border border-[#E5E0D8] bg-[#F2ECE1] p-4">
             <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B665F]">
               Stylist / Personal Note:
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-[#141312]">{look.note}</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#141312]">
+              {look.note}
+            </p>
           </div>
         ) : null}
 
-        {look.items && look.items.length > 0 ? (
+        {items.length > 0 ? (
           <div className="border-t border-[#E5E0D8] pt-4">
             <p className="mb-3 text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C867D]">
-              Garment Composition ({look.items.length} pieces):
+              Garment Composition ({items.length} pieces):
             </p>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {look.items.map((item, i) => (
-                <OutfitItemChip key={`${item.name}-${i}`} item={item} index={i} />
+              {items.map((item, i) => (
+                <OutfitItemChip
+                  key={`${item.name}-${i}`}
+                  item={item}
+                  index={i}
+                />
               ))}
             </div>
           </div>

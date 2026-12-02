@@ -46,7 +46,9 @@ async def extract_garment_from_url(url: str) -> dict[str, str]:
 
     img_match = _OG_IMAGE_RE.search(body)
     if not img_match:
-        raise ValueError("Could not find a product image on that page — try pasting the image URL directly")
+        raise ValueError(
+            "Could not find a product image on that page — try pasting the image URL directly"
+        )
 
     raw_img = html.unescape(img_match.group(1).strip())
     image_url = urljoin(str(resp.url), raw_img)

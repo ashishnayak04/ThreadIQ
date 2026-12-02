@@ -153,7 +153,11 @@ def suggest_outfits(
             score += 2
         if specs.skin_tone in item.best_for_tones:
             score += 2
-        if weather and "cold" in weather.lower() and ("jacket" in item.title.lower() or "blazer" in item.title.lower()):
+        if (
+            weather
+            and "cold" in weather.lower()
+            and ("jacket" in item.title.lower() or "blazer" in item.title.lower())
+        ):
             score += 2
         if style_preference and style_preference.lower() in item.title.lower():
             score += 2
@@ -173,7 +177,7 @@ def suggest_outfits(
         OutfitSuggestion(
             id=item.id,
             title=item.title,
-            category=item.category,  # type: ignore[arg-type]
+            category=item.category,
             garment_image_url=item.garment_image_url,
             color_palette=list(item.color_palette),
             fit_reason=(
@@ -257,7 +261,9 @@ async def suggest_outfits_with_advice(
                 "headline": str(parsed.get("headline", advice["headline"])),
                 "color_harmony": str(parsed.get("color_harmony", advice["color_harmony"])),
                 "footwear_pairing": str(parsed.get("footwear_pairing", advice["footwear_pairing"])),
-                "accessory_pairing": str(parsed.get("accessory_pairing", advice["accessory_pairing"])),
+                "accessory_pairing": str(
+                    parsed.get("accessory_pairing", advice["accessory_pairing"])
+                ),
                 "source": "llm",
             }
     except Exception:

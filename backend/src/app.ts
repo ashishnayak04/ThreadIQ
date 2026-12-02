@@ -41,6 +41,8 @@ export function createApp(container: Container): express.Express {
   // Request-scoped structured logging with correlation ids.
   app.use(httpLogger);
 
+  // Studio camera frames and wardrobe uploads are base64 encoded (up to 2MB each).
+  app.use('/api/v1/studio', express.json({ limit: '6mb' }));
   app.use(express.json({ limit: '256kb' }));
   app.use(express.urlencoded({ extended: true, limit: '16kb' }));
   app.use(cookieParser());

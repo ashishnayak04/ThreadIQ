@@ -101,7 +101,7 @@ export const studioApi = {
   }) =>
     apiRequest<BodyScanResponse>("/studio/body-scan", {
       method: "POST",
-      body: JSON.stringify(input),
+      body: input,
     }),
 
   suggestOutfits: (input: {
@@ -112,13 +112,13 @@ export const studioApi = {
   }) =>
     apiRequest<SuggestOutfitsResponse>("/studio/suggest-outfits", {
       method: "POST",
-      body: JSON.stringify(input),
+      body: input,
     }),
 
   garmentCutout: (imageUrl: string) =>
     apiRequest<{ cutoutDataUri: string }>("/studio/garment-cutout", {
       method: "POST",
-      body: JSON.stringify({ imageUrl }),
+      body: { imageUrl },
     }),
 
   getSpecs: () => apiRequest<SavedSpecsResponse>("/studio/specs"),
@@ -126,7 +126,7 @@ export const studioApi = {
   saveSpecs: (specs: BodySpecs, occasion?: string) =>
     apiRequest<{ specs: BodySpecs }>("/studio/specs", {
       method: "PUT",
-      body: JSON.stringify({ specs, occasion }),
+      body: { specs, occasion },
     }),
 
   listCloset: () => apiRequest<{ items: ClosetItem[] }>("/studio/closet"),
@@ -138,7 +138,7 @@ export const studioApi = {
   }) =>
     apiRequest<{ item: ClosetItem }>("/studio/closet", {
       method: "POST",
-      body: JSON.stringify(input),
+      body: input,
     }),
 
   removeFromCloset: (id: string) =>
@@ -147,13 +147,13 @@ export const studioApi = {
   extractGarment: (url: string) =>
     apiRequest<{ title: string; imageUrl: string }>("/studio/extract-garment", {
       method: "POST",
-      body: JSON.stringify({ url }),
+      body: { url },
     }),
 
   weeklyPlan: (input: { specs: BodySpecs; latitude?: number; longitude?: number }) =>
     apiRequest<{ days: WeeklyPlanDay[] }>("/studio/weekly-plan", {
       method: "POST",
-      body: JSON.stringify(input),
+      body: input,
     }),
 
   createShare: (input: {
@@ -164,6 +164,6 @@ export const studioApi = {
   }) =>
     apiRequest<{ shareId: string }>("/studio/share", {
       method: "POST",
-      body: JSON.stringify(input),
+      body: input,
     }),
 };

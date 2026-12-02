@@ -92,7 +92,9 @@ def _classify_hair(rgb_arr: np.ndarray) -> tuple[HairColor, HairStyle]:
 
     style: HairStyle = "short"
     if side_roi.size > 0:
-        side_luma = 0.299 * side_roi[:, :, 0] + 0.587 * side_roi[:, :, 1] + 0.114 * side_roi[:, :, 2]
+        side_luma = (
+            0.299 * side_roi[:, :, 0] + 0.587 * side_roi[:, :, 1] + 0.114 * side_roi[:, :, 2]
+        )
         dark_ratio = float(np.mean(side_luma < 95))
         if dark_ratio > 0.45:
             style = "long"
@@ -133,7 +135,9 @@ def analyze_body_frame(
             )
         elif pose_landmarks.leg_height_norm > 0 and pose_landmarks.torso_height_norm > 0:
             leg_torso = pose_landmarks.leg_height_norm / pose_landmarks.torso_height_norm
-            height_profile = "tall" if leg_torso > 1.55 else ("petite" if leg_torso < 1.2 else "average")
+            height_profile = (
+                "tall" if leg_torso > 1.55 else ("petite" if leg_torso < 1.2 else "average")
+            )
         else:
             height_profile = "average"
             notes.append("Add your height (cm) for metric shoulder & chest calibration.")
@@ -159,7 +163,9 @@ def analyze_body_frame(
             else ("petite" if (height_cm is not None and height_cm <= 162) else "average")
         )
         confidence = 0.76
-        notes.append("Estimated from camera framing; adjust any chip below before generating outfits.")
+        notes.append(
+            "Estimated from camera framing; adjust any chip below before generating outfits."
+        )
 
     shoulder_width_label: ShoulderLabel = (
         "broad" if shoulder_ratio >= 1.22 else ("narrow" if shoulder_ratio <= 0.98 else "balanced")
@@ -182,7 +188,11 @@ def analyze_body_frame(
     estimated_shoulder_cm: float | None = None
     estimated_chest_cm: float | None = None
     if height_cm is not None:
-        base_shoulder = height_cm * (0.258 if shoulder_width_label == "broad" else (0.228 if shoulder_width_label == "narrow" else 0.242))
+        base_shoulder = height_cm * (
+            0.258
+            if shoulder_width_label == "broad"
+            else (0.228 if shoulder_width_label == "narrow" else 0.242)
+        )
         estimated_shoulder_cm = round(min(65.0, max(34.0, base_shoulder)), 1)
         estimated_chest_cm = round(min(140.0, max(72.0, estimated_shoulder_cm * 2.22)), 1)
         if estimated_chest_cm < 90:

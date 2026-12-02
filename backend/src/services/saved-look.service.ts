@@ -59,12 +59,12 @@ export class SavedLookService implements ISavedLookService {
   ) {
     return this.deps.savedLookRepository.create({
       userId,
-      source: 'MANUAL',
+      source: input.meta?.tryOnJobId ? 'TRY_ON' : 'MANUAL',
       title: input.title,
       description: input.description,
       imageUrl: input.imageUrl,
       note: input.note,
-      items: undefined,
+      items: input.meta ? JSON.parse(JSON.stringify(input.meta)) : undefined,
       occasion: undefined,
       recommendationId: undefined,
     });

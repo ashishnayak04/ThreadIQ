@@ -102,7 +102,7 @@ export interface SavedLook {
   description: string | null;
   imageUrl: string | null;
   occasion: string | null;
-  items: OutfitItem[] | null;
+  items: OutfitItem[] | Record<string, unknown> | null;
   note: string | null;
   createdAt: string;
   updatedAt: string;

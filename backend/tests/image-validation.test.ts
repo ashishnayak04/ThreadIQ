@@ -59,6 +59,10 @@ describe('image validation', () => {
     expect(() => validateImageBuffer(pngFixture(64, 64))).toThrow(/at least/i);
   });
 
+  it('accepts a standard 640 by 480 webcam frame', () => {
+    expect(validateImageBuffer(jpegFixture(640, 480)).heightPx).toBe(480);
+  });
+
   it('rejects oversized dimensions', () => {
     expect(() => validateImageBuffer(pngFixture(5000, 5000))).toThrow(/exceed/i);
   });

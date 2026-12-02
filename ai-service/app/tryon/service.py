@@ -49,8 +49,8 @@ class TryOnService:
     async def _run(self, payload: TryOnGenerateRequest, *, request_id: str) -> None:
         self._store.update(payload.jobId, status="RUNNING")
         self._logger.info(
-            {"jobId": payload.jobId, "category": payload.category, "requestId": request_id},
             "tryon.generate.start",
+            extra={"jobId": payload.jobId, "category": payload.category, "requestId": request_id},
         )
         try:
             result = await asyncio.wait_for(
@@ -69,7 +69,7 @@ class TryOnService:
                 failure_reason="PROVIDER_TIMEOUT",
                 failure_message="Generation timed out",
             )
-            self._logger.warning({"jobId": payload.jobId}, "tryon.generate.timeout")
+            self._logger.warning("tryon.generate.timeout", extra={"jobId": payload.jobId})
         except TryOnProviderInputError as exc:
             self._store.update(
                 payload.jobId,
@@ -77,7 +77,7 @@ class TryOnService:
                 failure_reason="INTERNAL_ERROR",
                 failure_message=str(exc),
             )
-            self._logger.warning({"jobId": payload.jobId}, "tryon.generate.input_error")
+            self._logger.warning("tryon.generate.input_error", extra={"jobId": payload.jobId})
         except Exception:
             self._store.update(
                 payload.jobId,
@@ -85,7 +85,7 @@ class TryOnService:
                 failure_reason="PROVIDER_ERROR",
                 failure_message="Provider failed to generate a result",
             )
-            self._logger.exception({"jobId": payload.jobId}, "tryon.generate.error")
+            self._logger.exception("tryon.generate.error", extra={"jobId": payload.jobId})
         else:
             self._store.update(
                 payload.jobId,
@@ -96,8 +96,8 @@ class TryOnService:
                 provider=self._provider.name,
             )
             self._logger.info(
-                {"jobId": payload.jobId, "durationMs": result.duration_ms},
                 "tryon.generate.succeeded",
+                extra={"jobId": payload.jobId, "durationMs": result.duration_ms},
             )
 
     def _to_out(self, job_id: str) -> TryOnDataOut:

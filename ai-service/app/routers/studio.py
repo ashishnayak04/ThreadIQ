@@ -30,6 +30,7 @@ class WeeklyPlanRequest(BaseModel):
     latitude: float = 28.6139
     longitude: float = 77.2090
 
+
 router = APIRouter(
     prefix="/ai/studio",
     tags=["studio"],
@@ -47,7 +48,7 @@ async def scan_body(payload: BodyScanRequest) -> StudioApiSuccess:
         )
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
 
@@ -83,7 +84,7 @@ async def garment_cutout(payload: GarmentCutoutRequest) -> StudioApiSuccess:
         cutout_data_uri = await create_garment_cutout_data_uri(payload.image_url)
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
 
@@ -96,7 +97,7 @@ async def extract_garment(payload: ExtractGarmentRequest) -> StudioApiSuccess:
         data = await extract_garment_from_url(payload.url)
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
     return StudioApiSuccess(data=data)

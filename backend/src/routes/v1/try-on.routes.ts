@@ -60,7 +60,12 @@ export function createTryOnRoutes(c: Container): Router {
     controller.streamAssetContent,
   );
 
-  router.get('/assets/:assetId/url', auth, validate({ params: tryOnAssetIdParamsSchema }), controller.getAssetUrl);
+  router.get(
+    '/assets/:assetId/url',
+    auth,
+    validate({ params: tryOnAssetIdParamsSchema }),
+    controller.getAssetUrl,
+  );
 
   router.get('/jobs/:jobId', auth, validate({ params: tryOnJobIdParamsSchema }), controller.getJob);
   router.post(

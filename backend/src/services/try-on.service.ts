@@ -6,8 +6,17 @@ import type { Env } from '../config/env.js';
 import type { Logger } from '../config/logger.js';
 import type { IAssetRepository, ITryOnJobRepository } from '../repositories/try-on.repository.js';
 import type { IObjectStore } from '../storage/object-store.js';
-import { extensionForMime, ImageValidationError, validateImageBuffer } from '../utils/image-validation.js';
-import { ConflictError, NotFoundError, QuotaExceededError, ValidationError } from '../utils/api-error.js';
+import {
+  extensionForMime,
+  ImageValidationError,
+  validateImageBuffer,
+} from '../utils/image-validation.js';
+import {
+  ConflictError,
+  NotFoundError,
+  QuotaExceededError,
+  ValidationError,
+} from '../utils/api-error.js';
 import type { Pagination } from '../utils/pagination.js';
 
 export const TRY_ON_ACTIVE_STATUSES: TryOnJobStatus[] = [
@@ -115,7 +124,10 @@ export class TryOnService {
     return this.deps.env.TRY_ON_ENABLED;
   }
 
-  async createJob(userId: string, input: CreateTryOnJobInput): Promise<{
+  async createJob(
+    userId: string,
+    input: CreateTryOnJobInput,
+  ): Promise<{
     job: TryOnJobPublic;
     quota: TryOnQuotaPublic;
     replayed: boolean;
@@ -134,12 +146,22 @@ export class TryOnService {
 
     await this.assertQuota(userId);
 
+    // Validate both files before storing either one, so a bad garment leaves no person photo behind.
+    try {
+      validateImageBuffer(input.personImage.buffer);
+      validateImageBuffer(input.garmentImage.buffer);
+    } catch (error) {
+      if (error instanceof ImageValidationError) throw new ValidationError(error.message);
+      throw error;
+    }
     const person = await this.storeUpload(userId, input.personImage.buffer, 'TRY_ON_PERSON_INPUT');
-    const garment = await this.storeUpload(
-      userId,
-      input.garmentImage.buffer,
-      'TRY_ON_GARMENT_INPUT',
-    );
+    let garment: Asset;
+    try {
+      garment = await this.storeUpload(userId, input.garmentImage.buffer, 'TRY_ON_GARMENT_INPUT');
+    } catch (error) {
+      await this.safeDeleteAsset(person.id);
+      throw error;
+    }
 
     let job: TryOnJob;
     try {
@@ -157,14 +179,14 @@ export class TryOnService {
         idempotencyKey: randomUUID(),
       });
     } catch (error) {
+      await this.safeDeleteAsset(person.id);
+      await this.safeDeleteAsset(garment.id);
       // Unique (userId, clientRequestId) race: return the winner's row.
       const raced = await this.deps.jobRepository.findByUserAndClientRequestId(
         userId,
         input.clientRequestId,
       );
       if (raced) {
-        await this.safeDeleteAsset(person.id);
-        await this.safeDeleteAsset(garment.id);
         return {
           job: toTryOnJobPublic(raced),
           quota: await this.getQuota(userId),
@@ -211,7 +233,10 @@ export class TryOnService {
     return toTryOnJobPublic(await this.getJob(userId, jobId));
   }
 
-  async getAssetUrl(userId: string, assetId: string): Promise<{
+  async getAssetUrl(
+    userId: string,
+    assetId: string,
+  ): Promise<{
     assetId: string;
     url: string;
     expiresAt: string;
@@ -233,7 +258,10 @@ export class TryOnService {
     };
   }
 
-  async retryJob(userId: string, jobId: string): Promise<{ job: TryOnJobPublic; quota: TryOnQuotaPublic }> {
+  async retryJob(
+    userId: string,
+    jobId: string,
+  ): Promise<{ job: TryOnJobPublic; quota: TryOnQuotaPublic }> {
     const original = await this.getJob(userId, jobId);
     if (!RETRYABLE_STATUSES.includes(original.status)) {
       throw new ConflictError('Only completed or failed jobs can be retried');
@@ -264,11 +292,10 @@ export class TryOnService {
     if (TERMINAL_RESULT_STATUSES.includes(job.status)) {
       throw new ConflictError('Job has already finished');
     }
-    const updated = await this.deps.jobRepository.updateStatus(
-      jobId,
-      ['PENDING', 'RUNNING'],
-      { status: 'CANCELED', completedAt: new Date() },
-    );
+    const updated = await this.deps.jobRepository.updateStatus(jobId, ['PENDING', 'RUNNING'], {
+      status: 'CANCELED',
+      completedAt: new Date(),
+    });
     if (!updated) {
       throw new ConflictError('Job has already finished');
     }
@@ -311,16 +338,12 @@ export class TryOnService {
     const stale = await this.deps.jobRepository.listStaleActive(cutoff, 50);
     let reaped = 0;
     for (const job of stale) {
-      const updated = await this.deps.jobRepository.updateStatus(
-        job.id,
-        ['PENDING', 'RUNNING'],
-        {
-          status: 'TIMED_OUT',
-          failureReason: 'PROVIDER_TIMEOUT',
-          failureMessage: 'Generation timed out',
-          completedAt: new Date(),
-        },
-      );
+      const updated = await this.deps.jobRepository.updateStatus(job.id, ['PENDING', 'RUNNING'], {
+        status: 'TIMED_OUT',
+        failureReason: 'PROVIDER_TIMEOUT',
+        failureMessage: 'Generation timed out',
+        completedAt: new Date(),
+      });
       if (updated) {
         reaped += 1;
         this.deps.logger.warn({ jobId: job.id }, 'tryon.job.reaped');
@@ -336,7 +359,9 @@ export class TryOnService {
   async gcAssets(): Promise<number> {
     const now = Date.now();
     const stalePendingCutoff = new Date(now - 60 * 60 * 1000); // 1h
-    const deletedCutoff = new Date(now - this.deps.env.TRY_ON_INPUT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+    const deletedCutoff = new Date(
+      now - this.deps.env.TRY_ON_INPUT_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+    );
 
     let collected = 0;
     const stalePending = await this.deps.assetRepository.listStalePending(stalePendingCutoff, 50);
@@ -418,19 +443,17 @@ export class TryOnService {
       'TRY_ON_RESULT',
     );
 
-    return this.deps.jobRepository.updateStatus(
-      jobId,
-      ['PENDING', 'RUNNING'],
-      {
-        status: 'SUCCEEDED',
-        resultAssetId: asset.id,
-        provider: result.provider,
-        durationMs: result.durationMs,
-        failureReason: null,
-        failureMessage: null,
-        completedAt: new Date(),
-      },
-    );
+    const updated = await this.deps.jobRepository.updateStatus(jobId, ['PENDING', 'RUNNING'], {
+      status: 'SUCCEEDED',
+      resultAssetId: asset.id,
+      provider: result.provider,
+      durationMs: result.durationMs,
+      failureReason: null,
+      failureMessage: null,
+      completedAt: new Date(),
+    });
+    if (!updated) await this.safeDeleteAsset(asset.id);
+    return updated;
   }
 
   async applyProviderFailure(
@@ -454,11 +477,7 @@ export class TryOnService {
     });
   }
 
-  private async storeUpload(
-    userId: string,
-    buffer: Buffer,
-    kind: Asset['kind'],
-  ): Promise<Asset> {
+  private async storeUpload(userId: string, buffer: Buffer, kind: Asset['kind']): Promise<Asset> {
     let probe;
     try {
       probe = validateImageBuffer(buffer);
@@ -468,14 +487,7 @@ export class TryOnService {
       }
       throw error;
     }
-    return this.storeBuffer(
-      userId,
-      buffer,
-      probe.mimeType,
-      probe.widthPx,
-      probe.heightPx,
-      kind,
-    );
+    return this.storeBuffer(userId, buffer, probe.mimeType, probe.widthPx, probe.heightPx, kind);
   }
 
   private async storeBuffer(

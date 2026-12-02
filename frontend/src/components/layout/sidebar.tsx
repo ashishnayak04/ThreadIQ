@@ -188,10 +188,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       {/* Atelier System Status */}
       <div className="mx-4 mb-3 border border-[#E5E0D8] bg-[#F2ECE1] p-3 text-[10px] font-mono text-[#524F4A]">
         <div className="flex items-center justify-between">
-          <span className="font-bold text-[#141312] uppercase">AI ENGINE: ACTIVE</span>
+          <span className="font-bold text-[#141312] uppercase">YOUR TRY-ON STUDIO</span>
           <span className="size-1.5 bg-[#141312]" />
         </div>
-        <p className="mt-1 text-[#6B665F]">Profile memory synchronized</p>
+        <p className="mt-1 text-[#6B665F]">Camera preview & photo try-on</p>
       </div>
 
       <div className="border-t border-[#E5E0D8] p-3 bg-[#FAF8F5]">

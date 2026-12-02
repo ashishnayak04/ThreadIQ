@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import httpx
 from openai import (
@@ -29,8 +29,10 @@ class OpenAIProvider(BaseProvider):
         self._client: AsyncOpenAI = AsyncOpenAI(
             api_key=config.api_key or "not-set",
             base_url=self.base_url or None,
-            timeout=timeout,
+            timeout=self._timeout_seconds,
             max_retries=0,
+            # Explicit legacy-httpx transport keeps SDK upgrades compatible with our HTTP mocks.
+            http_client=cast(Any, httpx.AsyncClient(timeout=timeout)),
         )
 
     async def complete(

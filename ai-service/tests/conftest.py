@@ -9,7 +9,8 @@ SERVICE_ROOT = Path(__file__).resolve().parents[1]
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("AI_PROVIDER", "openai")
 os.environ.setdefault("AI_API_KEY", "test-key")
-os.environ.setdefault("AI_SERVICE_API_KEY", "test-shared-key")
+os.environ["AI_SERVICE_API_KEY"] = "test-shared-key"
+os.environ["DEBUG"] = "false"
 os.environ.setdefault("PROMPT_DIR", str(SERVICE_ROOT / "prompts"))
 os.environ.setdefault("LOG_LEVEL", "warning")
 
@@ -21,6 +22,13 @@ from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from tests.fakes.fake_provider import FakeProvider  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def isolate_settings_cache():
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture

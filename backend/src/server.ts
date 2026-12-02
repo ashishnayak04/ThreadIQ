@@ -20,7 +20,9 @@ async function bootstrap(): Promise<void> {
     const runGc = () => {
       void container.tryOnService
         .reapStaleJobs()
-        .then((reaped) => container.tryOnService.gcAssets().then((collected) => ({ reaped, collected })))
+        .then((reaped) =>
+          container.tryOnService.gcAssets().then((collected) => ({ reaped, collected })),
+        )
         .then(({ reaped, collected }) => {
           if (reaped > 0 || collected > 0) {
             logger.info({ reaped, collected }, 'tryon.gc.tick');

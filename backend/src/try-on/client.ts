@@ -40,7 +40,11 @@ export interface TryOnDispatcherHandlers {
   ): Promise<void>;
   applyFailure(
     jobId: string,
-    failure: { reason: 'PROVIDER_ERROR' | 'PROVIDER_TIMEOUT' | 'INTERNAL_ERROR'; message: string; provider?: string },
+    failure: {
+      reason: 'PROVIDER_ERROR' | 'PROVIDER_TIMEOUT' | 'INTERNAL_ERROR';
+      message: string;
+      provider?: string;
+    },
   ): Promise<void>;
 }
 
@@ -133,8 +137,12 @@ export class TryOnClient implements ITryOnDispatcher {
           continue;
         }
         if (!response.ok) {
-          const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-          throw new AiServiceError(body?.error?.message ?? `Try-on service HTTP ${response.status}`);
+          const body = (await response.json().catch(() => null)) as {
+            error?: { message?: string };
+          } | null;
+          throw new AiServiceError(
+            body?.error?.message ?? `Try-on service HTTP ${response.status}`,
+          );
         }
         const json = (await response.json().catch(() => null)) as ProviderStatusResponse | null;
         return { provider: json?.data?.provider };

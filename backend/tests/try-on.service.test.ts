@@ -6,7 +6,10 @@ import type { Asset, TryOnJob } from '@prisma/client';
 
 import type { Env } from '../src/config/env.js';
 import type { Logger } from '../src/config/logger.js';
-import type { IAssetRepository, ITryOnJobRepository } from '../src/repositories/try-on.repository.js';
+import type {
+  IAssetRepository,
+  ITryOnJobRepository,
+} from '../src/repositories/try-on.repository.js';
 import type { ITryOnDispatcher } from '../src/services/try-on.service.js';
 import { TryOnService } from '../src/services/try-on.service.js';
 import type { IObjectStore } from '../src/storage/object-store.js';
@@ -111,8 +114,9 @@ function createHarness(overrides: { env?: Partial<Env> } = {}) {
     }),
     listByUser: vi.fn(async () => [...jobs.values()]),
     countByUser: vi.fn(async () => jobs.size),
-    countByUserSince: vi.fn(async (_userId: string, since: Date) =>
-      [...jobs.values()].filter((job) => job.createdAt >= since).length,
+    countByUserSince: vi.fn(
+      async (_userId: string, since: Date) =>
+        [...jobs.values()].filter((job) => job.createdAt >= since).length,
     ),
     update: vi.fn(),
     updateStatus: vi.fn(
@@ -245,6 +249,19 @@ describe('TryOnService', () => {
         clientRequestId: '55555555-5555-4555-8555-555555555555',
       }),
     ).rejects.toBeInstanceOf(QuotaExceededError);
+  });
+
+  it('does not store the person photo when the garment is invalid', async () => {
+    const { service, assets, dispatcher } = createHarness();
+    await expect(
+      service.createJob('user_1', {
+        personImage: validUpload(),
+        garmentImage: { buffer: Buffer.from('invalid garment') },
+        clientRequestId: 'invalid-garment',
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(assets.size).toBe(0);
+    expect(dispatcher.dispatch).not.toHaveBeenCalled();
   });
 
   it('transitions PENDING/RUNNING to SUCCEEDED on provider success', async () => {

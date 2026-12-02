@@ -25,11 +25,16 @@ interface SmoothedBox {
   angle: number;
 }
 
-const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm";
+const WASM_ROOT =
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
-function emaSmooth(prev: SmoothedBox | null, next: SmoothedBox, alpha = 0.28): SmoothedBox {
+function emaSmooth(
+  prev: SmoothedBox | null,
+  next: SmoothedBox,
+  alpha = 0.28,
+): SmoothedBox {
   if (!prev) return next;
   return {
     cx: prev.cx + alpha * (next.cx - prev.cx),
@@ -44,8 +49,11 @@ export function usePoseTracker(
   enabled: boolean,
   mirrored: boolean,
 ) {
-  const [trackerStatus, setTrackerStatus] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [landmarksSummary, setLandmarksSummary] = useState<PoseLandmarksSummary | null>(null);
+  const [trackerStatus, setTrackerStatus] = useState<
+    "loading" | "ready" | "unavailable"
+  >("loading");
+  const [landmarksSummary, setLandmarksSummary] =
+    useState<PoseLandmarksSummary | null>(null);
   const [torsoBox, setTorsoBox] = useState<OverlayBox>({
     visible: false,
     centerX: 0.5,
@@ -66,10 +74,15 @@ export function usePoseTracker(
 
   useEffect(() => {
     if (!enabled) return;
+    smoothTorsoRef.current = null;
+    smoothLowerRef.current = null;
     let cancelled = false;
     let rafId = 0;
     let landmarker: {
-      detectForVideo: (video: HTMLVideoElement, timestampMs: number) => {
+      detectForVideo: (
+        video: HTMLVideoElement,
+        timestampMs: number,
+      ) => {
         landmarks?: Array<Array<{ x: number; y: number; visibility?: number }>>;
       };
       close: () => void;
@@ -79,11 +92,15 @@ export function usePoseTracker(
       try {
         const vision = await import("@mediapipe/tasks-vision");
         const fileset = await vision.FilesetResolver.forVisionTasks(WASM_ROOT);
-        const instance = await vision.PoseLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
-          runningMode: "VIDEO",
-          numPoses: 1,
-        });
+        const createTracker = (delegate: "GPU" | "CPU") =>
+          vision.PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: MODEL_URL, delegate },
+            runningMode: "VIDEO",
+            numPoses: 1,
+          });
+        const instance = await createTracker("GPU").catch(() =>
+          createTracker("CPU"),
+        );
         if (cancelled) {
           instance.close();
           return;
@@ -95,9 +112,22 @@ export function usePoseTracker(
         const tick = () => {
           if (cancelled || !landmarker) return;
           const video = videoRef.current;
-          if (video && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+          if (
+            video &&
+            video.readyState >= 2 &&
+            video.currentTime !== lastVideoTime
+          ) {
             lastVideoTime = video.currentTime;
-            const res = landmarker.detectForVideo(video, performance.now());
+            let res;
+            try {
+              res = landmarker.detectForVideo(video, performance.now());
+            } catch {
+              setTrackerStatus("unavailable");
+              setTorsoBox((prev) => ({ ...prev, visible: false }));
+              setLowerBox((prev) => ({ ...prev, visible: false }));
+              setLandmarksSummary(null);
+              return;
+            }
             const lm = res.landmarks?.[0];
             if (lm && lm.length >= 27) {
               const lSh = lm[11];
@@ -109,13 +139,18 @@ export function usePoseTracker(
               const lAnk = lm[27];
               const nose = lm[0];
 
-              const shVis = (lSh.visibility ?? 0.9) > 0.45 && (rSh.visibility ?? 0.9) > 0.45;
+              const shVis = [lSh, rSh, lHip, rHip].every(
+                (point) => (point.visibility ?? 0) > 0.45,
+              );
               if (shVis) {
                 const rawCx = (lSh.x + rSh.x + lHip.x + rHip.x) / 4;
                 const cx = mirrored ? 1 - rawCx : rawCx;
                 const cy = (lSh.y + rSh.y + lHip.y + rHip.y) / 4;
                 const shW = Math.hypot(lSh.x - rSh.x, lSh.y - rSh.y);
-                const hipW = Math.max(0.05, Math.hypot(lHip.x - rHip.x, lHip.y - rHip.y));
+                const hipW = Math.max(
+                  0.05,
+                  Math.hypot(lHip.x - rHip.x, lHip.y - rHip.y),
+                );
                 const torsoH = Math.max(
                   0.05,
                   Math.abs((lHip.y + rHip.y) / 2 - (lSh.y + rSh.y) / 2),
@@ -127,7 +162,11 @@ export function usePoseTracker(
 
                 const dy = rSh.y - lSh.y;
                 const dx = (mirrored ? -1 : 1) * (rSh.x - lSh.x);
-                const rawAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
+                const angle =
+                  (Math.atan2(dy * video.videoHeight, dx * video.videoWidth) *
+                    180) /
+                  Math.PI;
+                const rawAngle = ((angle + 270) % 180) - 90;
                 const clampedW = Math.min(0.88, Math.max(0.28, shW * 1.48));
 
                 const nextTorso = emaSmooth(smoothTorsoRef.current, {
@@ -150,14 +189,22 @@ export function usePoseTracker(
                 const lowerVis =
                   (lHip.visibility ?? 0.8) > 0.4 &&
                   (rHip.visibility ?? 0.8) > 0.4 &&
-                  (lKnee.visibility ?? 0) > 0.35;
+                  (lKnee.visibility ?? 0) > 0.35 &&
+                  (rKnee.visibility ?? 0) > 0.35;
                 if (lowerVis) {
                   const lRawCx = (lHip.x + rHip.x + lKnee.x + rKnee.x) / 4;
                   const lCx = mirrored ? 1 - lRawCx : lRawCx;
                   const lCy = (lHip.y + rHip.y + lKnee.y + rKnee.y) / 4;
                   const lDy = rHip.y - lHip.y;
                   const lDx = (mirrored ? -1 : 1) * (rHip.x - lHip.x);
-                  const lAngle = (Math.atan2(lDy, lDx) * 180) / Math.PI;
+                  const hipAngle =
+                    (Math.atan2(
+                      lDy * video.videoHeight,
+                      lDx * video.videoWidth,
+                    ) *
+                      180) /
+                    Math.PI;
+                  const lAngle = ((hipAngle + 270) % 180) - 90;
                   const lW = Math.min(0.82, Math.max(0.26, hipW * 1.75));
                   const nextLower = emaSmooth(smoothLowerRef.current, {
                     cx: lCx,
@@ -174,22 +221,52 @@ export function usePoseTracker(
                     angleDeg: nextLower.angle,
                   });
                 } else {
-                  setLowerBox((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+                  setLowerBox((prev) =>
+                    prev.visible ? { ...prev, visible: false } : prev,
+                  );
                 }
 
                 setLandmarksSummary({
-                  shoulder_width_norm: Number(Math.min(1, Math.max(0.05, shW)).toFixed(3)),
-                  hip_width_norm: Number(Math.min(1, Math.max(0.05, hipW)).toFixed(3)),
-                  torso_height_norm: Number(Math.min(1, Math.max(0.05, torsoH)).toFixed(3)),
-                  leg_height_norm: Number(Math.min(1, Math.max(0, legH)).toFixed(3)),
+                  shoulder_width_norm: Number(
+                    Math.min(1, Math.max(0.05, shW)).toFixed(3),
+                  ),
+                  hip_width_norm: Number(
+                    Math.min(1, Math.max(0.05, hipW)).toFixed(3),
+                  ),
+                  torso_height_norm: Number(
+                    Math.min(1, Math.max(0.05, torsoH)).toFixed(3),
+                  ),
+                  leg_height_norm: Number(
+                    Math.min(1, Math.max(0, legH)).toFixed(3),
+                  ),
                   has_full_body: Boolean(
-                    lAnk && (lAnk.visibility ?? 0) > 0.4 && nose && (nose.visibility ?? 0) > 0.4,
+                    lAnk &&
+                    (lAnk.visibility ?? 0) > 0.4 &&
+                    nose &&
+                    (nose.visibility ?? 0) > 0.4,
                   ),
                 });
               } else {
-                setTorsoBox((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-                setLowerBox((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+                setLandmarksSummary(null);
+                smoothTorsoRef.current = null;
+                smoothLowerRef.current = null;
+                setTorsoBox((prev) =>
+                  prev.visible ? { ...prev, visible: false } : prev,
+                );
+                setLowerBox((prev) =>
+                  prev.visible ? { ...prev, visible: false } : prev,
+                );
               }
+            } else {
+              setLandmarksSummary(null);
+              smoothTorsoRef.current = null;
+              smoothLowerRef.current = null;
+              setTorsoBox((prev) =>
+                prev.visible ? { ...prev, visible: false } : prev,
+              );
+              setLowerBox((prev) =>
+                prev.visible ? { ...prev, visible: false } : prev,
+              );
             }
           }
           rafId = requestAnimationFrame(tick);

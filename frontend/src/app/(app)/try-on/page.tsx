@@ -41,6 +41,7 @@ import {
   type WeeklyPlanDay,
 } from "@/lib/api/studio";
 import type { PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
+import { preparePhoto } from "@/lib/prepare-photo";
 import { tryOnApi } from "@/lib/api/try-on";
 import {
   useCreateTryOnJob,
@@ -63,7 +64,13 @@ const BUILD_OPTIONS: BodyBuild[] = ["slim", "athletic", "regular", "broad"];
 const SIZE_OPTIONS: ClothingSize[] = ["XS", "S", "M", "L", "XL"];
 const SHOULDER_OPTIONS: ShoulderLabel[] = ["narrow", "balanced", "broad"];
 const HEIGHT_OPTIONS: HeightProfile[] = ["petite", "average", "tall"];
-const SKIN_OPTIONS: SkinTone[] = ["fair", "light-medium", "medium", "tan", "deep"];
+const SKIN_OPTIONS: SkinTone[] = [
+  "fair",
+  "light-medium",
+  "medium",
+  "tan",
+  "deep",
+];
 const HAIR_COLOR_OPTIONS: HairColor[] = [
   "black",
   "dark-brown",
@@ -78,7 +85,8 @@ async function urlToImageFile(url: string, filename: string): Promise<File> {
   const res = await fetch(url);
   if (!res.ok) throw new Error("Could not fetch garment image");
   const blob = await res.blob();
-  const type = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+  const type =
+    blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
   return new File([blob], filename, { type });
 }
 
@@ -105,6 +113,7 @@ function ChipSelector<T extends string>({
             <button
               key={opt}
               type="button"
+              aria-pressed={active}
               onClick={() => onChange(opt)}
               className={`border px-2.5 py-1 text-xs capitalize transition-colors ${
                 active
@@ -124,6 +133,7 @@ function ChipSelector<T extends string>({
 export default function TryOnStudioPage() {
   const [step, setStep] = useState<StudioStep>(1);
   const [scanning, setScanning] = useState(false);
+  const [preparingRender, setPreparingRender] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
 
   const [heightCmInput, setHeightCmInput] = useState<string>("");
@@ -135,12 +145,19 @@ export default function TryOnStudioPage() {
   const [occasion, setOccasion] = useState("Date Night");
   const [weather, setWeather] = useState("");
   const [outfits, setOutfits] = useState<OutfitSuggestion[]>([]);
-  const [stylingAdvice, setStylingAdvice] = useState<StylingAdvice | null>(null);
+  const [stylingAdvice, setStylingAdvice] = useState<StylingAdvice | null>(
+    null,
+  );
   const [brandSizes, setBrandSizes] = useState<BrandSizePrediction[]>([]);
   const [closetItems, setClosetItems] = useState<ClosetItem[]>([]);
-  const [selectedOutfit, setSelectedOutfit] = useState<OutfitSuggestion | null>(null);
-  const [pairedBottom, setPairedBottom] = useState<OutfitSuggestion | null>(null);
-  const [pendingBottomChain, setPendingBottomChain] = useState<OutfitSuggestion | null>(null);
+  const [selectedOutfit, setSelectedOutfit] = useState<OutfitSuggestion | null>(
+    null,
+  );
+  const [pairedBottom, setPairedBottom] = useState<OutfitSuggestion | null>(
+    null,
+  );
+  const [pendingBottomChain, setPendingBottomChain] =
+    useState<OutfitSuggestion | null>(null);
   const [customGarmentFile, setCustomGarmentFile] = useState<File | null>(null);
   const customGarmentInputRef = useRef<HTMLInputElement>(null);
 
@@ -148,11 +165,14 @@ export default function TryOnStudioPage() {
   const [extractingUrl, setExtractingUrl] = useState(false);
   const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlanDay[]>([]);
   const [loadingPlan, setLoadingPlan] = useState(false);
-  const [compareLooks, setCompareLooks] = useState<Array<{ title: string; url: string }>>([]);
+  const [compareLooks, setCompareLooks] = useState<
+    Array<{ title: string; url: string }>
+  >([]);
   const [sharing, setSharing] = useState(false);
 
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const createJob = useCreateTryOnJob();
+  const createTryOn = createJob.mutateAsync;
   const activeJob = useTryOnJob(activeJobId);
   const saveResult = useSaveTryOnResult();
 
@@ -189,7 +209,9 @@ export default function TryOnStudioPage() {
 
   const parsedHeight = (() => {
     const n = Number(heightCmInput);
-    return Number.isFinite(n) && n >= 120 && n <= 230 ? Math.round(n) : undefined;
+    return Number.isFinite(n) && n >= 120 && n <= 230
+      ? Math.round(n)
+      : undefined;
   })();
 
   const handleBodyScanCapture = async ({
@@ -240,7 +262,11 @@ export default function TryOnStudioPage() {
       setBrandSizes(res.brand_sizes ?? []);
       setStep(3);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not load outfit suggestions");
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not load outfit suggestions",
+      );
     } finally {
       setSuggesting(false);
     }
@@ -248,6 +274,8 @@ export default function TryOnStudioPage() {
 
   const handleSelectOutfit = (outfit: OutfitSuggestion) => {
     setCustomGarmentFile(null);
+    setPairedBottom(null);
+    setPendingBottomChain(null);
     setSelectedOutfit(outfit);
     setActiveJobId(null);
     setStep(4);
@@ -275,7 +303,11 @@ export default function TryOnStudioPage() {
       setStep(4);
       toast.success(`Imported "${extracted.title}"`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not extract garment from URL");
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not extract garment from URL",
+      );
     } finally {
       setExtractingUrl(false);
     }
@@ -302,7 +334,9 @@ export default function TryOnStudioPage() {
       const res = await studioApi.weeklyPlan({ specs, ...coords });
       setWeeklyPlan(res.days);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not load 7-day planner");
+      toast.error(
+        err instanceof Error ? err.message : "Could not load 7-day planner",
+      );
     } finally {
       setLoadingPlan(false);
     }
@@ -311,29 +345,50 @@ export default function TryOnStudioPage() {
   const handleShareLook = async (title: string, afterUrl: string) => {
     setSharing(true);
     try {
+      const image = await urlToImageFile(afterUrl, "shared-look.png");
+      const snapshot = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () =>
+          reject(new Error("Could not prepare the shared image"));
+        reader.readAsDataURL(image);
+      });
       const res = await studioApi.createShare({
         title,
-        afterUrl,
-        beforeUrl: personPreviewUrl ?? undefined,
+        afterUrl: snapshot,
         occasion,
       });
       const shareUrl = `${window.location.origin}/share/${res.shareId}`;
-      await navigator.clipboard?.writeText(shareUrl).catch(() => {});
-      toast.success("Share link copied! Send it to friends to vote.", {
-        description: shareUrl,
-      });
+      let copied = false;
+      try {
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(shareUrl);
+          copied = true;
+        }
+      } catch {
+        /* The link remains available in the notification. */
+      }
+      toast.success(
+        copied ? "Share link copied!" : "Your share link is ready",
+        {
+          description: shareUrl,
+        },
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not create share link");
+      toast.error(
+        err instanceof Error ? err.message : "Could not create share link",
+      );
     } finally {
       setSharing(false);
     }
   };
 
-  const handleUploadCustomGarment = (file: File | undefined) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === "string" ? reader.result : URL.createObjectURL(file);
+  const handleUploadCustomGarment = async (source: File | undefined) => {
+    if (!source) return;
+    try {
+      const { file, dataUrl } = await preparePhoto(source);
+      setPairedBottom(null);
+      setPendingBottomChain(null);
       const title = file.name.replace(/\.[^.]+$/, "") || "Custom Garment";
       setCustomGarmentFile(file);
       setSelectedOutfit({
@@ -355,12 +410,24 @@ export default function TryOnStudioPage() {
           .then((res) => setClosetItems((prev) => [res.item, ...prev]))
           .catch(() => {});
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not prepare the garment photo",
+      );
+    }
   };
 
-  const handleRenderHdTryOn = async ({ file, dataUrl }: { file: File; dataUrl: string }) => {
-    if (!selectedOutfit) return;
+  const handleRenderHdTryOn = async ({
+    file,
+    dataUrl,
+  }: {
+    file: File;
+    dataUrl: string;
+  }) => {
+    if (!selectedOutfit || preparingRender || createJob.isPending) return;
+    setPreparingRender(true);
     setPersonFile(file);
     setPersonPreviewUrl(dataUrl);
     const shouldChainBottom =
@@ -370,7 +437,10 @@ export default function TryOnStudioPage() {
     try {
       const garmentFile =
         customGarmentFile ??
-        (await urlToImageFile(selectedOutfit.garment_image_url, `${selectedOutfit.id}.jpg`));
+        (await urlToImageFile(
+          selectedOutfit.garment_image_url,
+          `${selectedOutfit.id}.jpg`,
+        ));
       const category =
         selectedOutfit.category === "lower_body"
           ? "BOTTOM"
@@ -378,36 +448,33 @@ export default function TryOnStudioPage() {
             ? "ONE_PIECE"
             : "TOP";
 
-      createJob.mutate(
-        {
-          fields: {
-            clientRequestId: crypto.randomUUID(),
-            category,
-            garmentLabel: selectedOutfit.title,
-          },
-          personImage: file,
-          garmentImage: garmentFile,
+      const created = await createJob.mutateAsync({
+        fields: {
+          clientRequestId: crypto.randomUUID(),
+          category,
+          garmentLabel: selectedOutfit.title,
         },
-        {
-          onSuccess: (created) => {
-            setActiveJobId(created.job.id);
-          },
-        },
-      );
+        personImage: file,
+        garmentImage: garmentFile,
+      });
+      setActiveJobId(created.job.id);
     } catch (err) {
       setPendingBottomChain(null);
-      toast.error(err instanceof Error ? err.message : "Could not prepare garment for try-on");
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not prepare garment for try-on",
+      );
+    } finally {
+      setPreparingRender(false);
     }
   };
 
   const currentJob = activeJob.data?.job;
   const resultUrl = activeJob.data?.resultAssetUrl?.url ?? null;
+  const generationBusy = preparingRender || createJob.isPending || currentJob?.status === "PENDING" || currentJob?.status === "RUNNING";
 
   // Sequential Pass 2/2: when Top succeeds and a Bottom is paired, chain the Bottom onto Pass 1's result
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [step]);
-
   useEffect(() => {
     if (
       !pendingBottomChain ||
@@ -426,22 +493,23 @@ export default function TryOnStudioPage() {
         if (!active) return;
         setPendingBottomChain(null);
         toast.info(`Pass 2/2: Draping ${bottom.title}…`);
-        createJob.mutate(
-          {
-            fields: {
-              clientRequestId: crypto.randomUUID(),
-              category: "BOTTOM",
-              garmentLabel: bottom.title,
-            },
-            personImage: pass1PersonFile,
-            garmentImage: bottomGarmentFile,
+        void createTryOn({
+          fields: {
+            clientRequestId: crypto.randomUUID(),
+            category: "BOTTOM",
+            garmentLabel: bottom.title,
           },
-          {
-            onSuccess: (created) => {
-              setActiveJobId(created.job.id);
-            },
-          },
-        );
+          personImage: pass1PersonFile,
+          garmentImage: bottomGarmentFile,
+        })
+          .then((created) => setActiveJobId(created.job.id))
+          .catch((err) =>
+            toast.error(
+              err instanceof Error
+                ? err.message
+                : "Could not render the second garment",
+            ),
+          );
       })
       .catch(() => {
         if (active) setPendingBottomChain(null);
@@ -450,10 +518,20 @@ export default function TryOnStudioPage() {
     return () => {
       active = false;
     };
-  }, [pendingBottomChain, currentJob?.status, resultUrl, createJob]);
+  }, [pendingBottomChain, currentJob?.status, resultUrl, createTryOn]);
 
   return (
     <div className="space-y-8">
+      <input
+        ref={customGarmentInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          handleUploadCustomGarment(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
       <PageHeader
         eyebrow="LIVE CAMERA STUDIO"
         title="Virtual Try-On Studio"
@@ -463,8 +541,16 @@ export default function TryOnStudioPage() {
             {[
               { num: 1 as StudioStep, label: "Scan", ready: true },
               { num: 2 as StudioStep, label: "Specs", ready: Boolean(specs) },
-              { num: 3 as StudioStep, label: "Outfits", ready: outfits.length > 0 },
-              { num: 4 as StudioStep, label: "Try-On", ready: Boolean(selectedOutfit) },
+              {
+                num: 3 as StudioStep,
+                label: "Outfits",
+                ready: outfits.length > 0,
+              },
+              {
+                num: 4 as StudioStep,
+                label: "Try-On",
+                ready: Boolean(selectedOutfit),
+              },
             ].map((s) => (
               <button
                 key={s.num}
@@ -487,10 +573,29 @@ export default function TryOnStudioPage() {
 
       {step === 1 ? (
         <section className="space-y-4 border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:p-6">
+          <div className="mx-auto max-w-md space-y-2 border border-[#E5E0D8] bg-white p-4">
+            <h2 className="font-serif text-xl">
+              Already have an outfit in mind?
+            </h2>
+            <p className="text-xs text-[#6B665F]">
+              Upload a garment, then use your camera or a photo. Body scanning
+              is optional.
+            </p>
+            <Button
+              type="button"
+              onClick={() => customGarmentInputRef.current?.click()}
+            >
+              <Upload className="mr-2 size-4" />
+              Try my own clothing
+            </Button>
+          </div>
           <div className="text-center">
-            <h2 className="font-serif text-xl text-[#141312]">Step 1 — Camera Body Scan</h2>
+            <h2 className="font-serif text-xl text-[#141312]">
+              Step 1 — Camera Body Scan
+            </h2>
             <p className="mt-1 text-xs text-[#6B665F]">
-              Stand in front of your camera so ThreadIQ can track your pose and estimate build, shoulders, skin tone, and hair.
+              Stand in front of your camera so ThreadIQ can track your pose and
+              estimate build, shoulders, skin tone, and hair.
             </p>
           </div>
 
@@ -499,7 +604,12 @@ export default function TryOnStudioPage() {
               <span className="text-[#6B665F]">
                 Saved profile found ({specs.estimated_size}, {specs.body_build})
               </span>
-              <Button type="button" variant="outline" size="sm" onClick={() => setStep(2)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setStep(2)}
+              >
                 Use Saved Specs
               </Button>
             </div>
@@ -507,7 +617,9 @@ export default function TryOnStudioPage() {
 
           <div className="mx-auto max-w-md">
             <label className="block space-y-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
-              <span>Optional Height (cm) for metric shoulder & chest calibration</span>
+              <span>
+                Optional Height (cm) for metric shoulder & chest calibration
+              </span>
               <input
                 type="number"
                 min={120}
@@ -535,20 +647,33 @@ export default function TryOnStudioPage() {
             <div className="aspect-[3/4] overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
               {personPreviewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={personPreviewUrl} alt="Captured scan" className="h-full w-full object-cover" />
+                <img
+                  src={personPreviewUrl}
+                  alt="Captured scan"
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <div className="flex h-full items-center justify-center p-6 text-center text-xs text-[#6B665F]">
                   Loaded from your saved body profile.
                 </div>
               )}
             </div>
-            {(specs.estimated_shoulder_cm || specs.estimated_chest_cm) ? (
+            {specs.estimated_shoulder_cm || specs.estimated_chest_cm ? (
               <div className="border border-[#E5E0D8] bg-white p-3 text-xs font-mono text-[#141312]">
-                {specs.estimated_shoulder_cm ? <p>Est. Shoulders: {specs.estimated_shoulder_cm} cm</p> : null}
-                {specs.estimated_chest_cm ? <p>Est. Chest: {specs.estimated_chest_cm} cm</p> : null}
+                {specs.estimated_shoulder_cm ? (
+                  <p>Est. Shoulders: {specs.estimated_shoulder_cm} cm</p>
+                ) : null}
+                {specs.estimated_chest_cm ? (
+                  <p>Est. Chest: {specs.estimated_chest_cm} cm</p>
+                ) : null}
               </div>
             ) : null}
-            <Button type="button" variant="outline" size="sm" onClick={() => setStep(1)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setStep(1)}
+            >
               <ArrowLeft className="mr-1.5 size-3.5" />
               Retake Scan
             </Button>
@@ -560,7 +685,8 @@ export default function TryOnStudioPage() {
                 Step 2 — Confirm Predicted Specs & Occasion
               </h2>
               <p className="mt-1 text-xs text-[#6B665F]">
-                Are these predictions accurate? Tap any chip to adjust before we suggest outfits.
+                Are these predictions accurate? Tap any chip to adjust before we
+                suggest outfits.
               </p>
             </div>
 
@@ -581,7 +707,9 @@ export default function TryOnStudioPage() {
                 label="Shoulders"
                 value={specs.shoulder_width_label}
                 options={SHOULDER_OPTIONS}
-                onChange={(v) => setSpecs({ ...specs, shoulder_width_label: v })}
+                onChange={(v) =>
+                  setSpecs({ ...specs, shoulder_width_label: v })
+                }
               />
               <ChipSelector
                 label="Height Profile"
@@ -646,7 +774,12 @@ export default function TryOnStudioPage() {
             </div>
 
             <div className="flex justify-end">
-              <Button type="button" size="lg" disabled={suggesting} onClick={handleFetchOutfits}>
+              <Button
+                type="button"
+                size="lg"
+                disabled={suggesting}
+                onClick={handleFetchOutfits}
+              >
                 <Check className="mr-2 size-4" />
                 {suggesting ? "Finding Outfits…" : "Confirm & Suggest Outfits"}
               </Button>
@@ -663,7 +796,8 @@ export default function TryOnStudioPage() {
                 Step 3 — Tailored Outfits for {occasion}
               </h2>
               <p className="text-xs text-[#6B665F]">
-                Pick any piece, pair a Top + Bottom for full-body AR, or upload from your wardrobe.
+                Pick any piece, pair a Top + Bottom for full-body AR, or upload
+                from your wardrobe.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -686,17 +820,15 @@ export default function TryOnStudioPage() {
                 <Upload className="mr-1.5 size-3.5" />
                 Upload Your Own Garment
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => setStep(2)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setStep(2)}
+              >
                 <ArrowLeft className="mr-1.5 size-3.5" />
                 Edit Specs
               </Button>
-              <input
-                ref={customGarmentInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => handleUploadCustomGarment(e.target.files?.[0])}
-              />
             </div>
           </div>
 
@@ -732,8 +864,12 @@ export default function TryOnStudioPage() {
                     onClick={() => handleSelectOutfit(d.outfit)}
                     className="flex flex-col border border-[#E5E0D8] bg-white p-2 text-left transition-colors hover:border-[#141312]"
                   >
-                    <span className="text-[10px] font-mono font-bold text-[#141312]">{d.day}</span>
-                    <span className="text-[10px] text-[#6B665F]">{d.weather}</span>
+                    <span className="text-[10px] font-mono font-bold text-[#141312]">
+                      {d.day}
+                    </span>
+                    <span className="text-[10px] text-[#6B665F]">
+                      {d.weather}
+                    </span>
                     <div className="my-2 aspect-square w-full overflow-hidden bg-[#F2ECE1]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -745,7 +881,9 @@ export default function TryOnStudioPage() {
                     <span className="truncate text-[10px] font-semibold text-[#141312]">
                       {d.outfit.title}
                     </span>
-                    <span className="text-[10px] text-[#6B665F]">{d.occasion}</span>
+                    <span className="text-[10px] text-[#6B665F]">
+                      {d.occasion}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -756,22 +894,31 @@ export default function TryOnStudioPage() {
             <div className="grid gap-3 border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:grid-cols-3">
               <div>
                 <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
-                  Stylist Note ({stylingAdvice.source === "llm" ? "AI" : "Curated"})
+                  Stylist Note (
+                  {stylingAdvice.source === "llm" ? "AI" : "Curated"})
                 </p>
-                <p className="mt-1 text-xs font-semibold text-[#141312]">{stylingAdvice.headline}</p>
-                <p className="mt-1 text-xs text-[#6B665F]">{stylingAdvice.color_harmony}</p>
+                <p className="mt-1 text-xs font-semibold text-[#141312]">
+                  {stylingAdvice.headline}
+                </p>
+                <p className="mt-1 text-xs text-[#6B665F]">
+                  {stylingAdvice.color_harmony}
+                </p>
               </div>
               <div>
                 <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
                   Footwear Pairing
                 </p>
-                <p className="mt-1 text-xs text-[#141312]">{stylingAdvice.footwear_pairing}</p>
+                <p className="mt-1 text-xs text-[#141312]">
+                  {stylingAdvice.footwear_pairing}
+                </p>
               </div>
               <div>
                 <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
                   Accessory Pairing
                 </p>
-                <p className="mt-1 text-xs text-[#141312]">{stylingAdvice.accessory_pairing}</p>
+                <p className="mt-1 text-xs text-[#141312]">
+                  {stylingAdvice.accessory_pairing}
+                </p>
               </div>
             </div>
           ) : null}
@@ -783,10 +930,17 @@ export default function TryOnStudioPage() {
               </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {brandSizes.map((b) => (
-                  <div key={b.brand} className="border border-[#E5E0D8] bg-white px-3 py-2">
+                  <div
+                    key={b.brand}
+                    className="border border-[#E5E0D8] bg-white px-3 py-2"
+                  >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#141312]">{b.brand}</span>
-                      <Badge className="rounded-none text-[10px]">{b.size}</Badge>
+                      <span className="text-xs font-semibold text-[#141312]">
+                        {b.brand}
+                      </span>
+                      <Badge className="rounded-none text-[10px]">
+                        {b.size}
+                      </Badge>
                     </div>
                     <p className="mt-1 text-[10px] text-[#6B665F]">{b.note}</p>
                   </div>
@@ -798,8 +952,8 @@ export default function TryOnStudioPage() {
           {pairedBottom ? (
             <div className="flex items-center justify-between border border-[#141312] bg-[#FAF8F5] px-4 py-2 text-xs">
               <span>
-                Bottom Layer Paired: <strong>{pairedBottom.title}</strong> — now click{" "}
-                <em>Try On Virtually</em> on any Top!
+                Bottom Layer Paired: <strong>{pairedBottom.title}</strong> — now
+                click <em>Try On Virtually</em> on any Top!
               </span>
               <button
                 type="button"
@@ -828,8 +982,13 @@ export default function TryOnStudioPage() {
                   </div>
                   <div className="space-y-2 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[#141312]">{item.title}</h3>
-                      <Badge variant="outline" className="rounded-none text-[10px]">
+                      <h3 className="text-sm font-semibold text-[#141312]">
+                        {item.title}
+                      </h3>
+                      <Badge
+                        variant="outline"
+                        className="rounded-none text-[10px]"
+                      >
                         {item.estimated_price_tier}
                       </Badge>
                     </div>
@@ -881,10 +1040,17 @@ export default function TryOnStudioPage() {
               </p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {closetItems.map((cItem) => (
-                  <div key={cItem.id} className="border border-[#E5E0D8] bg-[#FAF8F5]">
+                  <div
+                    key={cItem.id}
+                    className="border border-[#E5E0D8] bg-[#FAF8F5]"
+                  >
                     <div className="aspect-square overflow-hidden bg-[#F2ECE1]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={cItem.imageUrl} alt={cItem.title} className="h-full w-full object-cover" />
+                      <img
+                        src={cItem.imageUrl}
+                        alt={cItem.title}
+                        className="h-full w-full object-cover"
+                      />
                     </div>
                     <div className="flex items-center justify-between gap-1 p-2">
                       <button
@@ -912,7 +1078,9 @@ export default function TryOnStudioPage() {
                           studioApi
                             .removeFromCloset(cItem.id)
                             .then(() =>
-                              setClosetItems((prev) => prev.filter((x) => x.id !== cItem.id)),
+                              setClosetItems((prev) =>
+                                prev.filter((x) => x.id !== cItem.id),
+                              ),
                             )
                             .catch(() => {});
                         }}
@@ -938,14 +1106,48 @@ export default function TryOnStudioPage() {
                   Step 4 — Live Pose-Locked AR & HD Try-On
                 </h2>
                 <p className="text-xs text-[#6B665F]">
-                  The garment tracks your shoulders in real time. Tap Render HD for photorealistic AI drape.
+                  The garment tracks your shoulders in real time. Tap Render HD
+                  for photorealistic AI drape.
                 </p>
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => setStep(3)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  outfits.length
+                    ? setStep(3)
+                    : customGarmentInputRef.current?.click()
+                }
+              >
                 <ArrowLeft className="mr-1.5 size-3.5" />
                 Change Outfit
               </Button>
             </div>
+
+            <label className="block space-y-1 text-xs text-[#6B665F]">
+              <span>Garment type</span>
+              <select
+                aria-label="Garment type"
+                disabled={generationBusy}
+                value={selectedOutfit.category}
+                onChange={(event) => {
+                  setSelectedOutfit({
+                    ...selectedOutfit,
+                    category: event.target
+                      .value as OutfitSuggestion["category"],
+                  });
+                  setActiveJobId(null);
+                  setPairedBottom(null);
+                  setPendingBottomChain(null);
+                }}
+                className="h-10 w-full border border-[#E5E0D8] bg-white px-3 text-[#141312]"
+              >
+                <option value="upper_body">Top / shirt / jacket</option>
+                <option value="lower_body">Bottom / trousers / skirt</option>
+                <option value="dresses">Dress / one-piece</option>
+              </select>
+            </label>
 
             <LiveCameraOverlay
               mode="ar-tryon"
@@ -953,10 +1155,13 @@ export default function TryOnStudioPage() {
               garmentCategory={selectedOutfit.category}
               garmentTitle={selectedOutfit.title}
               secondaryGarmentUrl={
-                selectedOutfit.category === "upper_body" ? pairedBottom?.garment_image_url : null
+                selectedOutfit.category === "upper_body"
+                  ? pairedBottom?.garment_image_url
+                  : null
               }
               secondaryGarmentTitle={pairedBottom?.title ?? null}
               busy={
+                preparingRender ||
                 createJob.isPending ||
                 currentJob?.status === "PENDING" ||
                 currentJob?.status === "RUNNING"
@@ -1006,11 +1211,12 @@ export default function TryOnStudioPage() {
           <div className="space-y-4 lg:col-span-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#6B665F]">
-                HD Photorealistic Output
+                {currentJob?.provider === "fake" ? "Test provider output" : "Photo try-on result"}
               </p>
               {personFile &&
               personPreviewUrl &&
               !createJob.isPending &&
+              !preparingRender &&
               currentJob?.status !== "PENDING" &&
               currentJob?.status !== "RUNNING" ? (
                 <Button
@@ -1018,7 +1224,10 @@ export default function TryOnStudioPage() {
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    void handleRenderHdTryOn({ file: personFile, dataUrl: personPreviewUrl })
+                    void handleRenderHdTryOn({
+                      file: personFile,
+                      dataUrl: personPreviewUrl,
+                    })
                   }
                 >
                   <Sparkles className="mr-1.5 size-3" />
@@ -1028,11 +1237,18 @@ export default function TryOnStudioPage() {
             </div>
             {resultUrl ? (
               personPreviewUrl ? (
-                <BeforeAfterSlider beforeUrl={personPreviewUrl} afterUrl={resultUrl} />
+                <BeforeAfterSlider
+                  beforeUrl={personPreviewUrl}
+                  afterUrl={resultUrl}
+                />
               ) : (
                 <div className="flex aspect-[3/4] items-center justify-center overflow-hidden border border-[#E5E0D8] bg-[#F2ECE1]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={resultUrl} alt="HD Try-On Result" className="h-full w-full object-cover" />
+                  <img
+                    src={resultUrl}
+                    alt="HD Try-On Result"
+                    className="h-full w-full object-cover"
+                  />
                 </div>
               )
             ) : (
@@ -1046,8 +1262,8 @@ export default function TryOnStudioPage() {
                       {createJob.isPending
                         ? "Uploading frame…"
                         : currentJob?.status === "PENDING"
-                          ? "Queued on free AI GPU…"
-                          : "Draping fabric (~20–40s)…"}
+                          ? "Preparing your try-on…"
+                          : "Generating your try-on. Queue times vary…"}
                     </p>
                     {currentJob ? (
                       <Button
@@ -1055,7 +1271,9 @@ export default function TryOnStudioPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          void tryOnApi.cancelJob(currentJob.id).catch(() => {});
+                          void tryOnApi
+                            .cancelJob(currentJob.id)
+                            .catch(() => {});
                           setActiveJobId(null);
                         }}
                       >
@@ -1064,17 +1282,22 @@ export default function TryOnStudioPage() {
                       </Button>
                     ) : null}
                   </div>
-                ) : currentJob?.status === "FAILED" || currentJob?.status === "TIMED_OUT" ? (
+                ) : currentJob?.status === "FAILED" ||
+                  currentJob?.status === "TIMED_OUT" ? (
                   <div className="p-6 text-center">
-                    <p className="text-sm font-semibold text-[#9E2A1B]">HD render failed</p>
+                    <p className="text-sm font-semibold text-[#9E2A1B]">
+                      HD render failed
+                    </p>
                     <p className="mt-1 text-xs text-[#6B665F]">
-                      {currentJob.failureMessage ?? "Free AI space was busy — tap Render HD to retry."}
+                      {currentJob.failureMessage ??
+                        "Free AI space was busy — tap Render HD to retry."}
                     </p>
                   </div>
                 ) : (
                   <div className="p-6 text-center text-xs text-[#6B665F]">
-                    Tap <strong>Render HD Try-On</strong> under the live camera, or{" "}
-                    <strong>Render with Scan Photo</strong> above to generate your photorealistic look.
+                    Tap <strong>Render HD Try-On</strong> under the live camera,
+                    or <strong>Render with Scan Photo</strong> above to generate
+                    your photorealistic look.
                   </div>
                 )}
               </div>
@@ -1109,7 +1332,10 @@ export default function TryOnStudioPage() {
                     className="flex-1"
                     onClick={() => {
                       setCompareLooks((prev) =>
-                        [{ title: selectedOutfit.title, url: resultUrl }, ...prev].slice(0, 2),
+                        [
+                          { title: selectedOutfit.title, url: resultUrl },
+                          ...prev,
+                        ].slice(0, 2),
                       );
                       toast.success("Pinned to Side-by-Side Compare");
                     }}
@@ -1123,12 +1349,17 @@ export default function TryOnStudioPage() {
                     size="sm"
                     className="flex-1"
                     disabled={sharing}
-                    onClick={() => void handleShareLook(selectedOutfit.title, resultUrl)}
+                    onClick={() =>
+                      void handleShareLook(selectedOutfit.title, resultUrl)
+                    }
                   >
                     <Share2 className="mr-1.5 size-3.5" />
                     {sharing ? "Creating…" : "Ask Friends"}
                   </Button>
                 </div>
+                <p className="text-xs text-[#6B665F]">
+                  Ask Friends creates a public link to your generated look.
+                </p>
               </div>
             ) : null}
 
@@ -1148,7 +1379,10 @@ export default function TryOnStudioPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {compareLooks.map((look, idx) => (
-                    <div key={`${look.title}-${idx}`} className="border border-[#E5E0D8] bg-white">
+                    <div
+                      key={`${look.title}-${idx}`}
+                      className="border border-[#E5E0D8] bg-white"
+                    >
                       <div className="aspect-[3/4] overflow-hidden bg-[#F2ECE1]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img

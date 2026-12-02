@@ -46,6 +46,8 @@ describe('LocalObjectStore', () => {
   });
 
   it('rejects path traversal keys', async () => {
-    await expect(store.put({ key: '../escape.txt', body: Buffer.from('x'), contentType: 'text/plain' })).rejects.toThrow();
+    await expect(
+      store.put({ key: '../escape.txt', body: Buffer.from('x'), contentType: 'text/plain' }),
+    ).rejects.toThrow();
   });
 });

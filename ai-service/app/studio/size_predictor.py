@@ -33,7 +33,9 @@ _FALLBACK_CHEST: dict[ClothingSize, float] = {
 }
 
 
-def _size_from_chest(chest_cm: float, thresholds: tuple[float, float, float, float]) -> ClothingSize:
+def _size_from_chest(
+    chest_cm: float, thresholds: tuple[float, float, float, float]
+) -> ClothingSize:
     for idx, limit in enumerate(thresholds):
         if chest_cm < limit:
             return _SIZES[idx]

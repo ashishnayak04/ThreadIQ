@@ -1,11 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, RefreshCw, Sparkles, Timer, Upload } from "lucide-react";
+import {
+  Camera,
+  CameraOff,
+  RefreshCw,
+  Sparkles,
+  Timer,
+  Upload,
+} from "lucide-react";
+import { toast } from "sonner";
+import { preparePhoto } from "@/lib/prepare-photo";
 
 import { Button } from "@/components/ui/button";
 import { studioApi } from "@/lib/api/studio";
-import { usePoseTracker, type PoseLandmarksSummary } from "@/lib/hooks/use-pose-tracker";
+import {
+  usePoseTracker,
+  type PoseLandmarksSummary,
+} from "@/lib/hooks/use-pose-tracker";
 
 interface LiveCameraOverlayProps {
   mode: "scan" | "ar-tryon";
@@ -39,10 +51,19 @@ export function LiveCameraOverlay({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const [cameraState, setCameraState] = useState<"starting" | "live" | "denied">("starting");
+  const [cameraState, setCameraState] = useState<
+    "starting" | "live" | "denied"
+  >("starting");
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
-  const [cutoutUrl, setCutoutUrl] = useState<string | null>(null);
-  const [secondaryCutoutUrl, setSecondaryCutoutUrl] = useState<string | null>(null);
+  const [cutout, setCutout] = useState<{ source: string; url: string } | null>(
+    null,
+  );
+  const [secondaryCutout, setSecondaryCutout] = useState<{
+    source: string;
+    url: string;
+  } | null>(null);
+  const [videoAspect, setVideoAspect] = useState(3 / 4);
+  const captureRef = useRef<() => void>(() => {});
   const [handsFree, setHandsFree] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [overlayScale, setOverlayScale] = useState(1.0);
@@ -50,11 +71,8 @@ export function LiveCameraOverlay({
   const [overlayOpacity, setOverlayOpacity] = useState(0.88);
 
   const mirrored = facingMode === "user";
-  const { trackerStatus, landmarksSummary, torsoBox, lowerBox } = usePoseTracker(
-    videoRef,
-    cameraState === "live",
-    mirrored,
-  );
+  const { trackerStatus, landmarksSummary, torsoBox, lowerBox } =
+    usePoseTracker(videoRef, cameraState === "live", mirrored);
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -67,10 +85,14 @@ export function LiveCameraOverlay({
     let active = true;
     stopStream();
 
-    navigator.mediaDevices
-      .getUserMedia({
-        video: { facingMode, width: { ideal: 720 }, height: { ideal: 960 } },
-        audio: false,
+    Promise.resolve()
+      .then(() => {
+        if (!navigator.mediaDevices?.getUserMedia)
+          throw new Error("Camera requires HTTPS or localhost");
+        return navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: 720 }, height: { ideal: 960 } },
+          audio: false,
+        });
       })
       .then(async (stream) => {
         if (!active) {
@@ -85,7 +107,10 @@ export function LiveCameraOverlay({
         if (active) setCameraState("live");
       })
       .catch(() => {
-        if (active) setCameraState("denied");
+        if (active) {
+          stopStream();
+          setCameraState("denied");
+        }
       });
 
     return () => {
@@ -101,10 +126,11 @@ export function LiveCameraOverlay({
     studioApi
       .garmentCutout(garmentImageUrl)
       .then((res) => {
-        if (active) setCutoutUrl(res.cutoutDataUri);
+        if (active)
+          setCutout({ source: garmentImageUrl, url: res.cutoutDataUri });
       })
       .catch(() => {
-        if (active) setCutoutUrl(null);
+        if (active) setCutout(null);
       });
     return () => {
       active = false;
@@ -117,10 +143,14 @@ export function LiveCameraOverlay({
     studioApi
       .garmentCutout(secondaryGarmentUrl)
       .then((res) => {
-        if (active) setSecondaryCutoutUrl(res.cutoutDataUri);
+        if (active)
+          setSecondaryCutout({
+            source: secondaryGarmentUrl,
+            url: res.cutoutDataUri,
+          });
       })
       .catch(() => {
-        if (active) setSecondaryCutoutUrl(null);
+        if (active) setSecondaryCutout(null);
       });
     return () => {
       active = false;
@@ -164,6 +194,10 @@ export function LiveCameraOverlay({
     );
   }, [landmarksSummary, mirrored, onCapture]);
 
+  useEffect(() => {
+    captureRef.current = handleSnap;
+  }, [handleSnap]);
+
   // Hands-free 3-2-1 countdown when pose is locked
   useEffect(() => {
     if (!handsFree || cameraState !== "live" || !torsoBox.visible || busy) {
@@ -176,7 +210,7 @@ export function LiveCameraOverlay({
         clearInterval(tickTimer);
         setCountdown(null);
         setHandsFree(false);
-        handleSnap();
+        captureRef.current();
       } else {
         remaining -= 1;
       }
@@ -186,40 +220,61 @@ export function LiveCameraOverlay({
       clearInterval(tickTimer);
       setCountdown(null);
     };
-  }, [handsFree, cameraState, torsoBox.visible, busy, handleSnap]);
+  }, [handsFree, cameraState, torsoBox.visible, busy]);
 
-  const handleUploadFallback = (file: File | undefined) => {
+  const handleUploadFallback = async (file: File | undefined) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onCapture({ file, dataUrl: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
+    if (busy) return;
+    try {
+      onCapture(await preparePhoto(file));
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not prepare the photo",
+      );
+    }
   };
 
-  const activeGarmentSrc = cutoutUrl ?? garmentImageUrl ?? null;
-  const activeSecondarySrc = secondaryCutoutUrl ?? secondaryGarmentUrl ?? null;
+  const activeGarmentSrc =
+    (cutout && cutout.source === garmentImageUrl ? cutout.url : null) ??
+    garmentImageUrl ??
+    null;
+  const activeSecondarySrc =
+    (secondaryCutout && secondaryCutout.source === secondaryGarmentUrl
+      ? secondaryCutout.url
+      : null) ??
+    secondaryGarmentUrl ??
+    null;
   const primaryBox = garmentCategory === "lower_body" ? lowerBox : torsoBox;
-  const computedWidthPct = (primaryBox.visible ? primaryBox.widthPct : 0.54) * overlayScale * 100;
+  const computedWidthPct =
+    (primaryBox.visible ? primaryBox.widthPct : 0.54) * overlayScale * 100;
   const computedLeftPct = (primaryBox.visible ? primaryBox.centerX : 0.5) * 100;
-  const computedTopPct = ((primaryBox.visible ? primaryBox.centerY : 0.44) + overlayYOffset) * 100;
+  const computedTopPct =
+    ((primaryBox.visible ? primaryBox.centerY : 0.44) + overlayYOffset) * 100;
   const computedAngle = primaryBox.visible ? primaryBox.angleDeg : 0;
 
-  const lowerWidthPct = (lowerBox.visible ? lowerBox.widthPct : 0.44) * overlayScale * 100;
+  const lowerWidthPct =
+    (lowerBox.visible ? lowerBox.widthPct : 0.44) * overlayScale * 100;
   const lowerLeftPct = (lowerBox.visible ? lowerBox.centerX : 0.5) * 100;
-  const lowerTopPct = ((lowerBox.visible ? lowerBox.centerY : 0.72) + overlayYOffset) * 100;
+  const lowerTopPct =
+    ((lowerBox.visible ? lowerBox.centerY : 0.72) + overlayYOffset) * 100;
   const lowerAngle = lowerBox.visible ? lowerBox.angleDeg : 0;
 
   return (
     <div className="space-y-4">
-      <div className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden border border-[#E5E0D8] bg-[#141312]">
+      <div
+        style={{ aspectRatio: videoAspect }}
+        className="relative mx-auto w-full max-w-md overflow-hidden border border-[#E5E0D8] bg-[#141312]"
+      >
         <video
           ref={videoRef}
           playsInline
           muted
-          className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""} ${
+          onLoadedMetadata={() => {
+            const video = videoRef.current;
+            if (video?.videoWidth && video.videoHeight)
+              setVideoAspect(video.videoWidth / video.videoHeight);
+          }}
+          className={`h-full w-full object-contain ${mirrored ? "-scale-x-100" : ""} ${
             cameraState === "live" ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -227,7 +282,9 @@ export function LiveCameraOverlay({
         {cameraState === "starting" ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[#FAF8F5]">
             <Camera className="size-6 animate-pulse" />
-            <p className="text-xs font-mono uppercase tracking-widest">Opening camera…</p>
+            <p className="text-xs font-mono uppercase tracking-widest">
+              Opening camera…
+            </p>
           </div>
         ) : null}
 
@@ -267,7 +324,9 @@ export function LiveCameraOverlay({
             </span>
             <div
               className={`h-[72%] w-[68%] rounded-t-full border-2 border-dashed transition-colors ${
-                torsoBox.visible ? "border-emerald-400/80" : "border-[#FAF8F5]/60"
+                torsoBox.visible
+                  ? "border-emerald-400/80"
+                  : "border-[#FAF8F5]/60"
               }`}
             />
             <span className="text-[10px] font-mono uppercase tracking-widest text-[#FAF8F5]/80">
@@ -312,7 +371,7 @@ export function LiveCameraOverlay({
                   primaryBox.visible ? "bg-emerald-400" : "bg-amber-400"
                 }`}
               />
-              {primaryBox.visible ? "30FPS POSE-LOCKED AR" : "MANUAL AR PREVIEW"}
+              {primaryBox.visible ? "POSE-TRACKED PREVIEW" : "MANUAL PREVIEW"}
             </div>
           </div>
         ) : null}
@@ -327,6 +386,14 @@ export function LiveCameraOverlay({
 
         <canvas ref={canvasRef} className="hidden" />
       </div>
+
+      {mode === "ar-tryon" ? (
+        <p className="mx-auto max-w-md text-xs text-[#6B665F]" role="status">
+          Live preview shows placement and color. Generate a photo try-on to
+          preview the outfit in more detail; exact size and fabric fit are not
+          measured.
+        </p>
+      ) : null}
 
       {mode === "ar-tryon" && cameraState === "live" ? (
         <div className="mx-auto grid max-w-md grid-cols-1 gap-3 border border-[#E5E0D8] bg-[#FAF8F5] p-3 text-[10px] font-mono uppercase tracking-wider text-[#6B665F] sm:grid-cols-3">
@@ -423,7 +490,10 @@ export function LiveCameraOverlay({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           className="hidden"
-          onChange={(e) => handleUploadFallback(e.target.files?.[0])}
+          onChange={(e) => {
+            void handleUploadFallback(e.target.files?.[0]);
+            e.target.value = "";
+          }}
         />
       </div>
     </div>

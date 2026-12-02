@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import Any
 
 import httpx
 
@@ -37,7 +38,7 @@ async def build_weekly_plan(
     *,
     latitude: float = 28.6139,
     longitude: float = 77.2090,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Generate a 7-day weather-aware outfit lineup."""
     daily_temps: list[tuple[str, str]] = []
 
@@ -62,7 +63,7 @@ async def build_weekly_plan(
         daily_temps.append(("Mild (22°C)", "mild"))
 
     today = date.today()
-    plan: list[dict] = []
+    plan: list[dict[str, Any]] = []
     for idx in range(7):
         day_date = today + timedelta(days=idx)
         day_name = _DAYS[day_date.weekday()]

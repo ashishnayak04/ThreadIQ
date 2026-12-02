@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -71,9 +71,9 @@ class OutfitSuggestion(BaseModel):
 
 
 class GarmentCutoutRequest(BaseModel):
-    image_url: str = Field(min_length=8, max_length=2048)
+    image_url: str = Field(min_length=8, max_length=2000000)
 
 
 class StudioApiSuccess(BaseModel):
     success: bool = True
-    data: dict
+    data: dict[str, Any]

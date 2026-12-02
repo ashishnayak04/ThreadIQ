@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { MulterError } from 'multer';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,10 @@ import { errorHandler, mapToResponseError } from '../src/middleware/error-handle
 import { NotFoundError, ValidationError } from '../src/utils/api-error.js';
 
 describe('mapToResponseError', () => {
+  it('reports oversized uploads as 413 instead of a server error', () => {
+    expect(mapToResponseError(new MulterError('LIMIT_FILE_SIZE')).status).toBe(413);
+    expect(mapToResponseError(new MulterError('LIMIT_UNEXPECTED_FILE')).status).toBe(422);
+  });
   it('maps an ApiError to its status, code, message and details', () => {
     const result = mapToResponseError(
       new NotFoundError('Session not found', { sessionId: 'sess_1' }),

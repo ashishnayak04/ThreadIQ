@@ -1,0 +1,115 @@
+# Page dependency trees
+## /looks
+Entry: frontend/src/app/(app)/looks/page.tsx
+- frontend/src/app/(app)/looks/page.tsx
+  - frontend/src/components/looks/look-card.tsx
+    - frontend/src/components/shared/look-visual.tsx
+      - frontend/src/lib/utils.ts
+      - frontend/src/lib/constants/colors.ts
+      - frontend/src/lib/api/types.ts
+    - frontend/src/components/looks/look-detail-dialog.tsx
+      - frontend/src/components/ui/dialog.tsx
+  - frontend/src/components/shared/error-state.tsx
+    - frontend/src/components/ui/button.tsx
+  - frontend/src/components/shared/page-header.tsx
+  - frontend/src/components/ui/skeleton.tsx
+  - frontend/src/lib/hooks/use-chat.ts
+    - frontend/src/lib/api/client.ts
+      - frontend/src/lib/store/auth.ts
+    - frontend/src/lib/api/endpoints.ts
+
+## /settings
+Entry: frontend/src/app/(app)/settings/page.tsx
+- frontend/src/app/(app)/settings/page.tsx
+  - frontend/src/components/shared/page-header.tsx
+    - frontend/src/lib/utils.ts
+  - frontend/src/components/auth/password-input.tsx
+    - frontend/src/components/ui/input.tsx
+  - frontend/src/components/ui/skeleton.tsx
+  - frontend/src/components/ui/dialog.tsx
+  - frontend/src/lib/hooks/use-auth.ts
+    - frontend/src/lib/api/client.ts
+      - frontend/src/lib/store/auth.ts
+        - frontend/src/lib/api/types.ts
+    - frontend/src/lib/api/endpoints.ts
+
+## /try-on
+Entry: frontend/src/app/(app)/try-on/page.tsx
+- frontend/src/app/(app)/try-on/page.tsx
+  - frontend/src/components/shared/page-header.tsx
+    - frontend/src/lib/utils.ts
+  - frontend/src/components/shared/spinner.tsx
+  - frontend/src/components/studio/before-after-slider.tsx
+  - frontend/src/components/studio/live-camera-overlay.tsx
+    - frontend/src/lib/prepare-photo.ts
+    - frontend/src/components/ui/button.tsx
+    - frontend/src/lib/api/studio.ts
+      - frontend/src/lib/api/client.ts
+        - frontend/src/lib/store/auth.ts
+          - frontend/src/lib/api/types.ts
+      - frontend/src/lib/hooks/use-pose-tracker.ts
+  - frontend/src/components/ui/badge.tsx
+  - frontend/src/lib/api/try-on.ts
+  - frontend/src/lib/hooks/use-try-on.ts
+
+## /login
+Entry: frontend/src/app/(auth)/login/page.tsx
+- frontend/src/app/(auth)/login/page.tsx
+  - frontend/src/components/auth/redirect-if-authed.tsx
+    - frontend/src/lib/store/auth.ts
+      - frontend/src/lib/api/types.ts
+  - frontend/src/components/auth/auth-form-shell.tsx
+    - frontend/src/components/shared/logo.tsx
+      - frontend/src/lib/utils.ts
+  - frontend/src/components/auth/password-input.tsx
+    - frontend/src/components/ui/input.tsx
+  - frontend/src/lib/hooks/use-auth.ts
+    - frontend/src/lib/api/client.ts
+    - frontend/src/lib/api/endpoints.ts
+
+## /register
+Entry: frontend/src/app/(auth)/register/page.tsx
+- frontend/src/app/(auth)/register/page.tsx
+  - frontend/src/components/auth/redirect-if-authed.tsx
+    - frontend/src/lib/store/auth.ts
+      - frontend/src/lib/api/types.ts
+  - frontend/src/components/auth/auth-form-shell.tsx
+    - frontend/src/components/shared/logo.tsx
+      - frontend/src/lib/utils.ts
+  - frontend/src/components/auth/password-input.tsx
+    - frontend/src/components/ui/input.tsx
+  - frontend/src/lib/hooks/use-auth.ts
+    - frontend/src/lib/api/client.ts
+    - frontend/src/lib/api/endpoints.ts
+
+## /
+Entry: frontend/src/app/page.tsx
+- frontend/src/app/page.tsx
+  - frontend/src/components/landing/site-nav.tsx
+    - frontend/src/components/shared/logo.tsx
+      - frontend/src/lib/utils.ts
+    - frontend/src/components/ui/sheet.tsx
+  - frontend/src/components/landing/hero.tsx
+    - frontend/src/components/landing/motion/gsap-motion.tsx
+  - frontend/src/components/landing/features.tsx
+    - frontend/src/components/landing/section.tsx
+  - frontend/src/components/landing/how-it-works.tsx
+  - frontend/src/components/landing/intelligence.tsx
+  - frontend/src/components/landing/benefits.tsx
+  - frontend/src/components/landing/testimonials.tsx
+  - frontend/src/components/landing/faq.tsx
+  - frontend/src/components/landing/cta.tsx
+  - frontend/src/components/landing/site-footer.tsx
+
+## /share/[id]
+Entry: frontend/src/app/share/[id]/page.tsx
+- frontend/src/app/share/[id]/page.tsx
+  - frontend/src/lib/api/client.ts
+    - frontend/src/lib/store/auth.ts
+      - frontend/src/lib/api/types.ts
+  - frontend/src/lib/api/studio.ts
+    - frontend/src/lib/hooks/use-pose-tracker.ts
+  - frontend/src/components/studio/before-after-slider.tsx
+  - frontend/src/components/shared/logo.tsx
+    - frontend/src/lib/utils.ts
+  - frontend/src/components/ui/button.tsx

@@ -16,7 +16,7 @@ from typing import Any
 
 import httpx
 
-from app.tryon.providers.base import TryOnResult
+from app.tryon.providers.base import TryOnProviderBusyError, TryOnResult
 from app.tryon.providers.fake import TryOnProviderInputError
 from app.tryon.schemas import TryOnCategory
 
@@ -109,6 +109,7 @@ class GradioVtonProvider:
                 Image.new("L", person_image.size, 0).save(mask_path)
 
             last_error: Exception | None = None
+            capacity_limited = False
             for space_id in self._spaces:
                 if "IDM-VTON" in space_id and category not in ("TOP", "UNKNOWN"):
                     continue
@@ -175,7 +176,12 @@ class GradioVtonProvider:
                 except TimeoutError:
                     raise
                 except Exception as exc:
+                    capacity_limited = capacity_limited or "quota" in str(exc).lower()
                     last_error = exc
                     continue
 
+            if capacity_limited:
+                raise TryOnProviderBusyError(
+                    "The try-on provider is at capacity. Please try again later."
+                )
             raise RuntimeError(f"All free Hugging Face VTON spaces failed: {last_error}")

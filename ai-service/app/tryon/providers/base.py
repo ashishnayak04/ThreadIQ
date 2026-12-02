@@ -8,6 +8,10 @@ from typing import Protocol, runtime_checkable
 from app.tryon.schemas import TryOnCategory, TryOnFailureReason
 
 
+class TryOnProviderBusyError(RuntimeError):
+    """The hosted provider has no available inference quota or capacity."""
+
+
 @dataclass(frozen=True)
 class TryOnResult:
     image_bytes: bytes

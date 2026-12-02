@@ -6,7 +6,7 @@ import asyncio
 
 from app.main import app
 from app.routers.try_on_deps import get_try_on_service
-from app.tryon.providers.base import TryOnResult
+from app.tryon.providers.base import TryOnProviderBusyError, TryOnResult
 from app.tryon.schemas import TryOnCategory
 from app.tryon.service import TryOnService
 from app.tryon.tasks import TryOnTaskStore
@@ -19,8 +19,9 @@ AUTH = {"Authorization": f"Bearer {SERVICE_KEY}"}
 class StubProvider:
     name = "stub"
 
-    def __init__(self, *, fail: bool = False, delay: float = 0.0) -> None:
+    def __init__(self, *, fail: bool = False, delay: float = 0.0, busy: bool = False) -> None:
         self.fail = fail
+        self.busy = busy
         self.delay = delay
 
     async def generate(
@@ -35,6 +36,8 @@ class StubProvider:
             await asyncio.sleep(self.delay)
         if self.fail:
             raise RuntimeError("provider exploded")
+        if self.busy:
+            raise TryOnProviderBusyError("private provider quota diagnostics")
         return TryOnResult(
             image_bytes=b"\x89PNG\r\n\x1a\n" + b"\x00" * 32,
             mime_type="image/png",
@@ -115,6 +118,24 @@ async def test_unknown_job_status_is_404() -> None:
     async with _client() as client:
         res = await client.get("/api/v1/ai/try-on/status/missing-job")
         assert res.status_code == 404
+
+
+async def test_provider_capacity_has_a_safe_actionable_message() -> None:
+    _override_service(StubProvider(busy=True))
+    async with _client() as client:
+        response = await client.post(
+            "/api/v1/ai/try-on/generate",
+            json={
+                "jobId": "capacity-job",
+                "personUrl": "http://example.test/person.png",
+                "garmentUrl": "http://example.test/garment.png",
+            },
+        )
+        assert response.status_code == 202
+        data = await _wait_terminal(client, "capacity-job")
+        assert data["status"] == "FAILED"
+        assert "at capacity" in data["failureMessage"]
+        assert "private" not in data["failureMessage"]
 
 
 async def test_provider_failure_maps_to_failed_status() -> None:

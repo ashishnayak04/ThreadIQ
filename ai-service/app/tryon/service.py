@@ -6,7 +6,7 @@ import asyncio
 import base64
 
 from app.config.logging import get_logger
-from app.tryon.providers.base import TryOnProvider
+from app.tryon.providers.base import TryOnProvider, TryOnProviderBusyError
 from app.tryon.providers.fake import TryOnProviderInputError
 from app.tryon.schemas import TryOnDataOut, TryOnGenerateRequest
 from app.tryon.tasks import TryOnTaskStore
@@ -78,6 +78,14 @@ class TryOnService:
                 failure_message=str(exc),
             )
             self._logger.warning("tryon.generate.input_error", extra={"jobId": payload.jobId})
+        except TryOnProviderBusyError:
+            self._store.update(
+                payload.jobId,
+                status="FAILED",
+                failure_reason="PROVIDER_ERROR",
+                failure_message="The try-on provider is at capacity. Please try again later.",
+            )
+            self._logger.warning("tryon.generate.capacity", extra={"jobId": payload.jobId})
         except Exception:
             self._store.update(
                 payload.jobId,

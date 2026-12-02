@@ -23,7 +23,7 @@
   --secondary: #f2ece1;
   --secondary-foreground: #141312;
 
-  --muted: #f1ebdF;
+  --muted: #f1ebdf;
   --muted-foreground: #6b665f;
 
   --accent: #ebe5d8;
@@ -141,7 +141,9 @@
 
 @layer utilities {
   .font-display {
-    font-family: var(--font-display-serif), "Bodoni Moda", "Playfair Display", Georgia, serif;
+    font-family:
+      var(--font-display-serif), "Bodoni Moda", "Playfair Display", Georgia,
+      serif;
   }
 
   .text-balance {
@@ -189,3 +191,15 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

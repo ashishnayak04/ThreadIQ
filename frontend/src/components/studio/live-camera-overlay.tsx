@@ -20,7 +20,7 @@ import {
 } from "@/lib/hooks/use-pose-tracker";
 
 interface LiveCameraOverlayProps {
-  mode: "scan" | "ar-tryon";
+  mode: "capture" | "scan" | "ar-tryon";
   garmentImageUrl?: string | null;
   garmentCategory?: "upper_body" | "lower_body" | "dresses";
   garmentTitle?: string | null;
@@ -72,7 +72,11 @@ export function LiveCameraOverlay({
 
   const mirrored = facingMode === "user";
   const { trackerStatus, landmarksSummary, torsoBox, lowerBox } =
-    usePoseTracker(videoRef, cameraState === "live", mirrored);
+    usePoseTracker(
+      videoRef,
+      cameraState === "live" && mode !== "capture",
+      mirrored,
+    );
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -200,7 +204,12 @@ export function LiveCameraOverlay({
 
   // Hands-free 3-2-1 countdown when pose is locked
   useEffect(() => {
-    if (!handsFree || cameraState !== "live" || !torsoBox.visible || busy) {
+    if (
+      !handsFree ||
+      cameraState !== "live" ||
+      (mode !== "capture" && !torsoBox.visible) ||
+      busy
+    ) {
       return;
     }
     let remaining = 3;
@@ -220,7 +229,7 @@ export function LiveCameraOverlay({
       clearInterval(tickTimer);
       setCountdown(null);
     };
-  }, [handsFree, cameraState, torsoBox.visible, busy]);
+  }, [handsFree, cameraState, torsoBox.visible, busy, mode]);
 
   const handleUploadFallback = async (file: File | undefined) => {
     if (!file) return;

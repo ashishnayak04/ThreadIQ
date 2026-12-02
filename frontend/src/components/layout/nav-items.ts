@@ -1,8 +1,4 @@
-import {
-  Camera,
-  Heart,
-  Settings,
-} from "lucide-react";
+import { Camera, Heart, Settings } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -11,7 +7,7 @@ export interface NavItem {
 }
 
 export const PRIMARY_NAV: NavItem[] = [
-  { href: "/try-on", label: "Try-on Studio", icon: Camera },
+  { href: "/try-on", label: "Fitting room", icon: Camera },
   { href: "/looks", label: "Saved looks", icon: Heart },
 ];
 

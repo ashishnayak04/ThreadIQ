@@ -1,5 +1,7 @@
 # Live camera try-on research and product direction
 
+> Follow-up: [verified source recheck and measured local experiment](live-mirror-experiment.md). This corrects tool availability and identifies the official LiveVVT placeholder repository. Synthetic CPU composition missed the proposed latency target; genuine replacement remains unvalidated without GPU/media.
+
 Research date: 2 December 2026. Decision status: proposed engineering direction, not an implemented live feature.
 
 ThreadIQ should investigate a **generated-keyframe live mirror for one front-facing person wearing a top**, with small movements. Preserve the existing photo fitting room as a separate, working mode. Do not present a flat garment overlay as successful clothing replacement.

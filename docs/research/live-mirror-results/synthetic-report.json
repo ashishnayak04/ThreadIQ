@@ -1,0 +1,36 @@
+{
+  "scope": "Synthetic texture flow microbenchmark only; NO try-on inference or person media",
+  "hardware": "Intel Core i5-12450H / Intel UHD / 16,857,817,088 bytes RAM; CPU OpenCV",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.1",
+  "opencv": "5.1.0",
+  "numpy": "2.5.5",
+  "resolution": [
+    256,
+    384
+  ],
+  "opencv_threads": 12,
+  "warmup_frames": 10,
+  "flow_and_composition_ms": {
+    "n": 120,
+    "p50": 134.65005,
+    "p95": 151.430965
+  },
+  "jpeg_encode_ms": {
+    "n": 120,
+    "p50": 2.40825,
+    "p95": 2.944605
+  },
+  "states": {
+    "replacement": 120
+  },
+  "display_fps": null,
+  "tracking_ms": null,
+  "network_ms": null,
+  "first_replacement_ms": null,
+  "generated_keyframe_ms": null,
+  "vram_bytes": null,
+  "gpu_time_per_minute": null,
+  "quality_gate": "not evaluated",
+  "targets_met": "not established"
+}

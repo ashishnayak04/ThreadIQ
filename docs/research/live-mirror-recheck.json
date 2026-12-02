@@ -1,0 +1,547 @@
+{
+  "checked_on": "2026-12-02",
+  "repositories": [
+    {
+      "repository": "fashn-AI/fashn-vton-1.5",
+      "sha": "7c0f10af3f91ad4048fe9729c470a13ef905d25a",
+      "archived": false,
+      "pushed_at": "2026-02-01T22:30:29Z",
+      "github_license_detection_not_clearance": {
+        "key": "other",
+        "name": "Other",
+        "spdx_id": "NOASSERTION",
+        "url": null,
+        "node_id": "MDc6TGljZW5zZTA="
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/fashn-AI/fashn-vton-1.5/git/trees/7c0f10af3f91ad4048fe9729c470a13ef905d25a?recursive=1",
+        "status": 200,
+        "sha256": "117cdf1cafdbe89c9ba28f58e44f6945398f9285604092fe82e2bdf7efb80272",
+        "bytes": 9432
+      },
+      "root_files": [
+        ".gitignore",
+        "LICENSE",
+        "README.md",
+        "examples",
+        "pyproject.toml",
+        "scripts",
+        "src",
+        "tests"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/fashn-AI/fashn-vton-1.5/7c0f10af3f91ad4048fe9729c470a13ef905d25a/LICENSE",
+          "status": 200,
+          "sha256": "430abde5fab4be2da86ffcd6eb86892a01f94007c2e87ce4bb266fafbaa6f5ea",
+          "bytes": 10835
+        },
+        {
+          "url": "https://raw.githubusercontent.com/fashn-AI/fashn-vton-1.5/7c0f10af3f91ad4048fe9729c470a13ef905d25a/README.md",
+          "status": 200,
+          "sha256": "a2d2c6f3e6915f3671fa7434c5bd27d6383716e2e643ba68d8198b1ead015225",
+          "bytes": 4747
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/fashn-AI/fashn-vton-1.5/commits/main",
+        "status": 200,
+        "sha256": "99c3e4ca99aa99aa7ece8c7e354b03f3193ac1f28742e397ff427eb33556715f",
+        "bytes": 5365
+      }
+    },
+    {
+      "repository": "fashn-AI/fashn-human-parser",
+      "sha": "f2771f2fb8655349e87e2869bbde7ace0bd06f2c",
+      "archived": false,
+      "pushed_at": "2026-01-10T20:50:52Z",
+      "github_license_detection_not_clearance": {
+        "key": "other",
+        "name": "Other",
+        "spdx_id": "NOASSERTION",
+        "url": null,
+        "node_id": "MDc6TGljZW5zZTA="
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/fashn-AI/fashn-human-parser/git/trees/f2771f2fb8655349e87e2869bbde7ace0bd06f2c?recursive=1",
+        "status": 200,
+        "sha256": "1f7fe9c38e5d6643af5851252d2521c642682b6ebcec39e81d87511ef64f8c67",
+        "bytes": 2984
+      },
+      "root_files": [
+        ".gitignore",
+        "LICENSE",
+        "README.md",
+        "pyproject.toml",
+        "src",
+        "tests"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/fashn-AI/fashn-human-parser/f2771f2fb8655349e87e2869bbde7ace0bd06f2c/LICENSE",
+          "status": 200,
+          "sha256": "873ccdc8a7d59a7919ad953a7d4fea8ad1948f67ff5d5ae1cc2418d51a281e86",
+          "bytes": 458
+        },
+        {
+          "url": "https://raw.githubusercontent.com/fashn-AI/fashn-human-parser/f2771f2fb8655349e87e2869bbde7ace0bd06f2c/README.md",
+          "status": 200,
+          "sha256": "fa4a279452a148e269798b0171ab20521d1557d2dc4c8d19f9d181bfffde8432",
+          "bytes": 4875
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/fashn-AI/fashn-human-parser/commits/main",
+        "status": 200,
+        "sha256": "286a51cdb620c6bb2868acbf189848054cf2c242355c512def88f7b259d4b3b3",
+        "bytes": 4933
+      }
+    },
+    {
+      "repository": "franciszzj/Leffa",
+      "sha": "05a259104b6927607776c7edb3e86b75406f20aa",
+      "archived": false,
+      "pushed_at": "2025-09-12T09:17:13Z",
+      "github_license_detection_not_clearance": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://api.github.com/licenses/mit",
+        "node_id": "MDc6TGljZW5zZTEz"
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/franciszzj/Leffa/git/trees/05a259104b6927607776c7edb3e86b75406f20aa?recursive=1",
+        "status": 200,
+        "sha256": "373f021cb233d40c023aecf1518e211b362222760f5fee19e5af9d316d25f92d",
+        "bytes": 275950
+      },
+      "root_files": [
+        ".gitignore",
+        "3rdparty",
+        "LICENSE",
+        "README.md",
+        "SCHP",
+        "app.py",
+        "densepose",
+        "detectron2",
+        "leffa",
+        "leffa_utils",
+        "preprocess",
+        "requirements.txt"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/franciszzj/Leffa/05a259104b6927607776c7edb3e86b75406f20aa/LICENSE",
+          "status": 200,
+          "sha256": "f9b67d5a32c127da55022775bd54ad8885a503ac05b0964b0ef13b9246dbe9a8",
+          "bytes": 1068
+        },
+        {
+          "url": "https://raw.githubusercontent.com/franciszzj/Leffa/05a259104b6927607776c7edb3e86b75406f20aa/README.md",
+          "status": 200,
+          "sha256": "5d4cb4a396d9d7f2ce713d5745379dd6a5a03e0e96df23f19de79966e5f84427",
+          "bytes": 5276
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/franciszzj/Leffa/commits/main",
+        "status": 200,
+        "sha256": "e2fdf631abc3084e4f6aa47d746911428964693d58b51b6616cd771a53536ab2",
+        "bytes": 6395
+      }
+    },
+    {
+      "repository": "Zheng-Chong/CatVTON",
+      "access": {
+        "url": "https://api.github.com/repos/Zheng-Chong/CatVTON",
+        "error": "HTTP Error 404: Not Found"
+      }
+    },
+    {
+      "repository": "yisol/IDM-VTON",
+      "sha": "06ad89ba2f78d77a5ba21d7f7fd392254971fda2",
+      "archived": false,
+      "pushed_at": "2026-10-27T15:25:41Z",
+      "github_license_detection_not_clearance": {
+        "key": "other",
+        "name": "Other",
+        "spdx_id": "NOASSERTION",
+        "url": null,
+        "node_id": "MDc6TGljZW5zZTA="
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/yisol/IDM-VTON/git/trees/06ad89ba2f78d77a5ba21d7f7fd392254971fda2?recursive=1",
+        "status": 200,
+        "sha256": "fc04311663e2d1e85bb498b2dea1a8bd21b3863759eeb27bf115d0f4b28ba0be",
+        "bytes": 302412
+      },
+      "root_files": [
+        "LICENSE.txt",
+        "README.md",
+        "assets",
+        "ckpt",
+        "configs",
+        "environment.yaml",
+        "gradio_demo",
+        "inference.py",
+        "inference.sh",
+        "inference_dc.py",
+        "ip_adapter",
+        "preprocess",
+        "src",
+        "train_xl.py",
+        "train_xl.sh",
+        "vitonhd_test_tagged.json",
+        "vitonhd_train_tagged.json"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/yisol/IDM-VTON/06ad89ba2f78d77a5ba21d7f7fd392254971fda2/LICENSE.txt",
+          "status": 200,
+          "sha256": "1349a4b6148492b44f629e64eed676612e234fe9a839e4f3b277c1482c8849f1",
+          "bytes": 20849
+        },
+        {
+          "url": "https://raw.githubusercontent.com/yisol/IDM-VTON/06ad89ba2f78d77a5ba21d7f7fd392254971fda2/README.md",
+          "status": 200,
+          "sha256": "22ae2fccec98f47871510d5d56a6370b3c7079b78d8943f01fd629acb9c6793d",
+          "bytes": 5620
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/yisol/IDM-VTON/commits/main",
+        "status": 200,
+        "sha256": "b22dc8ff5ba120d9f39c9a75257ded68afaca665dfcee814aa905203d21a3088",
+        "bytes": 4386
+      }
+    },
+    {
+      "repository": "VinAIResearch/SwiftTry",
+      "sha": "57d3f0b8b25509d4b650db68391c1ad11b86e833",
+      "archived": false,
+      "pushed_at": "2025-06-09T12:10:20Z",
+      "github_license_detection_not_clearance": {
+        "key": "bsd-3-clause",
+        "name": "BSD 3-Clause \"New\" or \"Revised\" License",
+        "spdx_id": "BSD-3-Clause",
+        "url": "https://api.github.com/licenses/bsd-3-clause",
+        "node_id": "MDc6TGljZW5zZTU="
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/VinAIResearch/SwiftTry/git/trees/57d3f0b8b25509d4b650db68391c1ad11b86e833?recursive=1",
+        "status": 200,
+        "sha256": "bed017e380dd6061d806f47c8569f6848a514054a0281d3cceb8aad5272f8531",
+        "bytes": 16920
+      },
+      "root_files": [
+        ".gitignore",
+        "LICENSE.txt",
+        "README.MD",
+        "assets",
+        "configs",
+        "evaluate_tiktokdress.py",
+        "evaluate_vvt.py",
+        "inference.py",
+        "inference_image.py",
+        "requirements.txt",
+        "src",
+        "tools",
+        "train_tryon_stage_1.py",
+        "train_tryon_stage_2.py",
+        "utils.py"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/VinAIResearch/SwiftTry/57d3f0b8b25509d4b650db68391c1ad11b86e833/LICENSE.txt",
+          "status": 200,
+          "sha256": "994520be523024e2d5f795747f143333d1a16e1395b7b56220da6f02b4bab267",
+          "bytes": 1492
+        },
+        {
+          "url": "https://raw.githubusercontent.com/VinAIResearch/SwiftTry/57d3f0b8b25509d4b650db68391c1ad11b86e833/README.MD",
+          "status": 200,
+          "sha256": "b16d64b6541a04dec41db4dda5be7ed432af95ce7e54f1c5e2819e107f8e3039",
+          "bytes": 9455
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/VinAIResearch/SwiftTry/commits/master",
+        "status": 200,
+        "sha256": "04c75638b61938aa78673db1ccae28b1655dff7246c9aae8d2e69881f12380f7",
+        "bytes": 4946
+      }
+    },
+    {
+      "repository": "Zheng-Chong/CatV2TON",
+      "access": {
+        "url": "https://api.github.com/repos/Zheng-Chong/CatV2TON",
+        "error": "HTTP Error 404: Not Found"
+      }
+    },
+    {
+      "repository": "vivoCameraResearch/Magic-TryOn",
+      "sha": "0ef4b17869d9cccc86c61f5b7ec656d365e0ae82",
+      "archived": false,
+      "pushed_at": "2026-04-30T04:29:47Z",
+      "github_license_detection_not_clearance": {
+        "key": "other",
+        "name": "Other",
+        "spdx_id": "NOASSERTION",
+        "url": null,
+        "node_id": "MDc6TGljZW5zZTA="
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/vivoCameraResearch/Magic-TryOn/git/trees/0ef4b17869d9cccc86c61f5b7ec656d365e0ae82?recursive=1",
+        "status": 200,
+        "sha256": "94680b4fe2c416b2810fb3a97fbed6a2a7622e16e5e932eb74d8c5980cb56767",
+        "bytes": 592540
+      },
+      "root_files": [
+        "LICENSE.txt",
+        "README.md",
+        "asset",
+        "config",
+        "configs",
+        "datasets",
+        "environment.yaml",
+        "inference",
+        "magic_tryon",
+        "magictryon_turbo",
+        "requirements.txt",
+        "turbo_inference"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/vivoCameraResearch/Magic-TryOn/0ef4b17869d9cccc86c61f5b7ec656d365e0ae82/LICENSE.txt",
+          "status": 200,
+          "sha256": "99617e79c5413a8b8fac172eedc5dd374ac9ec7e0d27466e40fc0e7292aab936",
+          "bytes": 60
+        },
+        {
+          "url": "https://raw.githubusercontent.com/vivoCameraResearch/Magic-TryOn/0ef4b17869d9cccc86c61f5b7ec656d365e0ae82/README.md",
+          "status": 200,
+          "sha256": "2e1d5801450f62d409fecdbf9042831a96ee9cc13b41e2eef9b186493add08eb",
+          "bytes": 10194
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/vivoCameraResearch/Magic-TryOn/commits/main",
+        "status": 200,
+        "sha256": "a8041fb0237f2a44c6a82050cb4b824d800dc3c4e300d6256ab1cbb2677066fe",
+        "bytes": 6858
+      }
+    },
+    {
+      "repository": "caoyushe/LiveVVT",
+      "sha": "3765c7d0156875c7f6f947b1a5bfffba0c2ca9c0",
+      "archived": false,
+      "pushed_at": "2026-08-05T12:06:46Z",
+      "github_license_detection_not_clearance": {
+        "key": "apache-2.0",
+        "name": "Apache License 2.0",
+        "spdx_id": "Apache-2.0",
+        "url": "https://api.github.com/licenses/apache-2.0",
+        "node_id": "MDc6TGljZW5zZTI="
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/caoyushe/LiveVVT/git/trees/3765c7d0156875c7f6f947b1a5bfffba0c2ca9c0?recursive=1",
+        "status": 200,
+        "sha256": "0ea49600660a1f1b1ee1079b7653d6ad849f70af6184c32f3864bb2053fd2529",
+        "bytes": 614
+      },
+      "root_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/caoyushe/LiveVVT/3765c7d0156875c7f6f947b1a5bfffba0c2ca9c0/LICENSE",
+          "status": 200,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357
+        },
+        {
+          "url": "https://raw.githubusercontent.com/caoyushe/LiveVVT/3765c7d0156875c7f6f947b1a5bfffba0c2ca9c0/README.md",
+          "status": 200,
+          "sha256": "1dabf9a24cbd41527d247f8a753bea55a341addb48ca148590d1ef618b4fd6ea",
+          "bytes": 161
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/caoyushe/LiveVVT/commits/main",
+        "status": 200,
+        "sha256": "73a494b659c89d1d74dbd6a55a41b243a3a74415a3ff4c4f727a69c53a6d7e44",
+        "bytes": 5073
+      }
+    },
+    {
+      "repository": "chenfengxu714/StreamDiffusionV2",
+      "sha": "6961a5cf2045d1dda05a04ef229698bdc04e873a",
+      "archived": false,
+      "pushed_at": "2026-09-14T06:52:15Z",
+      "github_license_detection_not_clearance": {
+        "key": "apache-2.0",
+        "name": "Apache License 2.0",
+        "spdx_id": "Apache-2.0",
+        "url": "https://api.github.com/licenses/apache-2.0",
+        "node_id": "MDc6TGljZW5zZTI="
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/chenfengxu714/StreamDiffusionV2/git/trees/6961a5cf2045d1dda05a04ef229698bdc04e873a?recursive=1",
+        "status": 200,
+        "sha256": "36fd96852b8c0c74ccf906510907fe120e6457d208bf5dc76d105ee0a6f8192e",
+        "bytes": 34442
+      },
+      "root_files": [
+        ".github",
+        ".gitignore",
+        "LICENSE",
+        "README.md",
+        "assets",
+        "configs",
+        "demo",
+        "examples",
+        "models",
+        "pyproject.toml",
+        "run_v2v.sh",
+        "streamdiffusionv2",
+        "streamv2v",
+        "tools"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/chenfengxu714/StreamDiffusionV2/6961a5cf2045d1dda05a04ef229698bdc04e873a/LICENSE",
+          "status": 200,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357
+        },
+        {
+          "url": "https://raw.githubusercontent.com/chenfengxu714/StreamDiffusionV2/6961a5cf2045d1dda05a04ef229698bdc04e873a/README.md",
+          "status": 200,
+          "sha256": "4d30f49ed5f740b323d4667d7d5d55a763d0475af3a7381b0722c3298a20dc98",
+          "bytes": 13215
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/chenfengxu714/StreamDiffusionV2/commits/master",
+        "status": 200,
+        "sha256": "65d357ad09396a74364a0c883217c42ac691402a393f148a6fc6c3494c677bc5",
+        "bytes": 18357
+      }
+    },
+    {
+      "repository": "Drakit0/Try-On",
+      "sha": "64a8f5d3ae394b246e1ba9ab1e250fd12e0094da",
+      "archived": false,
+      "pushed_at": "2026-09-30T20:14:39Z",
+      "github_license_detection_not_clearance": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://api.github.com/licenses/mit",
+        "node_id": "MDc6TGljZW5zZTEz"
+      },
+      "tree": {
+        "url": "https://api.github.com/repos/Drakit0/Try-On/git/trees/64a8f5d3ae394b246e1ba9ab1e250fd12e0094da?recursive=1",
+        "status": 200,
+        "sha256": "370bf27124e92a742357af3e49825cd8d5ad61b980c34c30d9904698349be8b7",
+        "bytes": 10996
+      },
+      "root_files": [
+        ".gitattributes",
+        ".github",
+        ".gitignore",
+        "LICENSE",
+        "Makefile",
+        "README.md",
+        "app.py",
+        "assets",
+        "launch_demo.py",
+        "make.ps1",
+        "packages.txt",
+        "pyproject.toml",
+        "requirements.txt",
+        "setup",
+        "setup_dresses.py",
+        "src",
+        "tests",
+        "tools",
+        "verify_demo.py"
+      ],
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/Drakit0/Try-On/64a8f5d3ae394b246e1ba9ab1e250fd12e0094da/LICENSE",
+          "status": 200,
+          "sha256": "5743cf419fc82ba66f54313b8c78ab736fa6382529ef0ae85dc554f70762c287",
+          "bytes": 1099
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Drakit0/Try-On/64a8f5d3ae394b246e1ba9ab1e250fd12e0094da/README.md",
+          "status": 200,
+          "sha256": "162cbb2e41421dcb067678809724a832618f2e291bd5006ce13b27ab02915fe6",
+          "bytes": 3631
+        }
+      ],
+      "head_access": {
+        "url": "https://api.github.com/repos/Drakit0/Try-On/commits/main",
+        "status": 200,
+        "sha256": "30a5dc17b9ca7a6f898d5cf3255f4dc57f17cb795259c3526c8adb014d585e70",
+        "bytes": 55612
+      }
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/fashn-AI/fashn-vton-1.5/main/src/fashn_vton/pipeline.py",
+      "status": 200,
+      "sha256": "7744d4d98b3e1e4a1c157472f73a22999b329d99775c6197ba6b0ca94ea2e95c",
+      "bytes": 12773
+    },
+    {
+      "url": "https://raw.githubusercontent.com/fashn-AI/fashn-vton-1.5/main/src/fashn_vton/preprocessing/agnostic.py",
+      "status": 200,
+      "sha256": "933b8ccdfb188c7e2f2fa7f7f31cce0d3457c56458c0ada2d9ad334bd5a2b4c8",
+      "bytes": 7520
+    },
+    {
+      "url": "https://raw.githubusercontent.com/NVlabs/SegFormer/master/LICENSE",
+      "status": 200,
+      "sha256": "f549820c06519e3105e5174a2fd7285224ffd2268a7f879a843b1a255fd04a61",
+      "bytes": 4065
+    },
+    {
+      "url": "https://huggingface.co/fashn-ai/fashn-vton-1.5/raw/main/README.md",
+      "status": 200,
+      "sha256": "fad906be83915aec1c7c0bc153a62064817ab719b1eaa41159c32965fa75ac58",
+      "bytes": 6653
+    },
+    {
+      "url": "https://huggingface.co/franciszzj/Leffa/raw/main/README.md",
+      "status": 200,
+      "sha256": "1d8bef5ba2982210eaf587accc84129a69cf1dc7602af5478a9fefed0548f799",
+      "bytes": 5168
+    },
+    {
+      "url": "https://huggingface.co/zhengchong/CatVTON/raw/main/README.md",
+      "status": 200,
+      "sha256": "7d27d2cef63d5e20c912ef9898351f94bd7bf4e675e6fb2c9ae70cd096a9ff44",
+      "bytes": 9663
+    },
+    {
+      "url": "https://huggingface.co/yisol/IDM-VTON/raw/main/README.md",
+      "status": 200,
+      "sha256": "7dd69f0538ab9e9796daeac59f070ac38ab8e87862f654059f27e7d0aeb3f6fc",
+      "bytes": 1558
+    },
+    {
+      "url": "https://huggingface.co/zhengchong/CatV2TON/raw/main/README.md",
+      "status": 200,
+      "sha256": "396cb78067af9716a5a177e52d99c022761311c97ee621d28cf565089fe1a09b",
+      "bytes": 36
+    },
+    {
+      "url": "https://huggingface.co/NMHung/SwiftTry/raw/main/README.md",
+      "error": "HTTP Error 404: Not Found"
+    }
+  ]
+}

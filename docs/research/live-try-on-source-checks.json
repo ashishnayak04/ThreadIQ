@@ -264,5 +264,7 @@
       "kind": "source code",
       "finding": "Both disabled-masking branches return image data unchanged; parser-free flat-lay adapter is a proposed experiment, not validated"
     }
-  ]
+  ],
+  "follow_up": "live-mirror-recheck.json",
+  "follow_up_report": "live-mirror-experiment.md"
 }

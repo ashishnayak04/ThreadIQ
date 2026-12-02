@@ -1,0 +1,13 @@
+{
+  "source": {"video": "authorized-person.mp4"},
+  "size": [256, 384],
+  "selections": [
+    {"at_sequence": 0, "garment": "plain-top.jpg"},
+    {"at_sequence": 90, "garment": "striped-top.jpg"}
+  ],
+  "edit_masks": {"0": "edit-source-000.png", "90": "edit-source-090.png"},
+  "protection_masks": {"0": "protect-current-000.png", "1": "protect-current-001.png", "90": "protect-current-090.png"},
+  "max_age_ms": 700,
+  "weights_dir": "fashn-weights",
+  "model_revision": "fashn-vton-1.5 code 7c0f10af3f91ad4048fe9729c470a13ef905d25a; REPLACE WITH ACTUAL WEIGHT SHA256"
+}

@@ -1,0 +1,54 @@
+[
+  {
+    "name": "real HTTP body scan",
+    "status": "passed"
+  },
+  {
+    "name": "style profile save",
+    "status": "passed"
+  },
+  {
+    "name": "style profile reload",
+    "status": "passed"
+  },
+  {
+    "name": "uploaded garment cutout",
+    "status": "passed"
+  },
+  {
+    "name": "bad image maps to validation error",
+    "status": "passed"
+  },
+  {
+    "name": "cross-user job access",
+    "status": "passed"
+  },
+  {
+    "name": "durable saved image",
+    "status": "passed"
+  },
+  {
+    "name": "create public result share",
+    "status": "passed"
+  },
+  {
+    "name": "public share access",
+    "status": "passed"
+  },
+  {
+    "name": "original excluded from share",
+    "status": "passed"
+  },
+  {
+    "name": "share vote",
+    "status": "passed"
+  },
+  {
+    "name": "invalid vote",
+    "status": "passed"
+  },
+  {
+    "name": "oversized image is 413",
+    "status": "passed"
+  }
+]

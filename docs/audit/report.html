@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThreadIQ try-on audit and implementation status</title>
+<style>
+body{margin:0;background:#faf8f5;color:#141312;font:16px/1.65 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:48px 24px}h1,h2{font-family:Georgia,serif;line-height:1.2}h1{font-size:42px}h2{margin-top:48px;font-size:28px}p,li{max-width:82ch}small,figcaption{color:#6b665f}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #e5e0d8;padding:12px 8px}a{color:inherit}figure{margin:24px 0}figure img{display:block;max-width:100%;max-height:780px;object-fit:contain;object-position:left;border:1px solid #e5e0d8}figcaption{font-size:14px;margin-top:8px}.note{padding:20px;background:#f2ece1;border:1px solid #e5e0d8}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:700px){.grid{grid-template-columns:1fr}h1{font-size:32px}table{font-size:12px}}
+</style>
+<main>
+<small>Engineering and product review · 2 December 2026</small>
+<h1>ThreadIQ virtual fitting room</h1>
+<p>The target is a usable fashion tool where a selected garment <strong>replaces the original clothing in a generated photo</strong>. The original photo belongs in comparison mode. A flat garment pasted over a live camera image does not satisfy that requirement.</p>
+<div class="note"><strong>Verified:</strong> the real IDM-VTON provider generated a blue wrap top replacing the demo subject’s pink blouse in 37.9 seconds. The complete browser flow passed with a deterministic test provider. Later real-provider attempts hit the shared free GPU quota; the CatVTON fallback Space reported a runtime error. Repeated production generation is therefore not established.</div>
+
+<h2>What changed</h2>
+<ul>
+<li>Fixed double JSON encoding across Studio requests, which prevented valid scan, cutout, closet, recommendation and share requests.</li>
+<li>Added a direct clothing-upload path; body scanning is optional. Added top, bottom and dress category selection.</li>
+<li>Normalized phone photos before upload, bounded file sizes and handled unsupported images. Standard 640 × 480 webcam frames are accepted.</li>
+<li>Corrected TOP/BOTTOM/ONE_PIECE mapping. The upper-body-only IDM demo is skipped for bottoms and dresses. CatVTON receives the expected image-editor payload and automatic-mask input.</li>
+<li>Added bounded hosted-job waits and cancellation on timeout. Provider quota failures now have a safe, actionable message.</li>
+<li>Fixed MediaPipe JavaScript/WASM version mismatch, CPU fallback, shoulder rotation, no-person tracking cleanup, camera aspect ratio and the hands-free timer being restarted by frame updates.</li>
+<li>Fixed multipart token refresh, image-response cross-origin headers and upload errors returning 500 instead of 413/422.</li>
+<li>Saved looks retain a self-contained result image instead of an expiring URL, display the actual photo, and tolerate closet/share metadata without crashing.</li>
+<li>Shared looks retain an image snapshot. The original person photo is no longer included automatically. The interface explains that sharing creates a public result link.</li>
+<li>Removed unverified “AI active” status and fixed AI job logging and response-cookie redaction.</li>
+<li>The verification script now stops when a native command fails and uses the service virtual environment.</li>
+</ul>
+
+<h2>Captured journey</h2>
+<p>All screenshots below were captured during this review. Test-provider images are deliberately synthetic and are not evidence of realistic clothing generation.</p>
+<table>
+<thead><tr><th>Step</th><th>Experience</th><th>Health and evidence</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Open the existing studio</td><td>Usable navigation, but scanning dominated the original entry. <a href="01-studio-desktop.png">Original desktop</a>, <a href="02-studio-mobile.png">original mobile</a>.</td></tr>
+<tr><td>2</td><td>Upload clothing directly</td><td>Passed after fixes. Users can bypass the appearance-profile wizard. <a href="04-improved-entry.png">Entry</a>, <a href="05-direct-garment.png">garment selection</a>.</td></tr>
+<tr><td>3</td><td>Use camera or upload a person photo</td><td>Photo fallback passed. A simulated camera loaded MediaPipe and tracked a public demo subject. Physical camera behavior and moving-person accuracy remain unverified. <a href="13-simulated-camera.png">Simulated camera</a>.</td></tr>
+<tr><td>4</td><td>Optionally confirm body-profile estimates</td><td>Scan and editable confirmation passed with a synthetic frame. These are estimates, not validated body measurements. <a href="09-body-scan-confirmation.png">Confirmation</a>.</td></tr>
+<tr><td>5</td><td>Request outfit suggestions</td><td>API and selection controls passed. Recommendation imagery and whether each title matches its actual garment photo still need catalog validation. The long mobile action row needs layout polish.</td></tr>
+<tr><td>6</td><td>Generate a replacement photo</td><td>Real adapter succeeded once on public demo inputs; complete browser orchestration passed with the fake provider. Subsequent real full-stack runs failed at hosted provider capacity. <a href="06-generated-result.png">Synthetic pipeline test</a>.</td></tr>
+<tr><td>7</td><td>Save, view and share</td><td>Save and public-link creation passed with test output; saved images loaded without broken images or page exceptions. <a href="07-saved-result.png">Earlier saved-look test capture</a>. Metadata visibility and “View look” wording were corrected after that capture.</td></tr>
+<tr><td>8</td><td>Use the phone layout</td><td>Upload and scan flow passed at 390 px. Dense microcopy, long profile forms and secondary action overflow are design follow-ups. <a href="08-improved-mobile.png">Mobile entry</a>.</td></tr>
+</tbody>
+</table>
+
+<h2>Proposed visual direction</h2>
+<p>The revised Superdesign draft uses a large generated-photo stage, original/result comparison, quiet navigation and a compact garment panel. It shows the actual successful model output, with the pink blouse replaced. <strong>Visual implementation awaits approval of this revised result-first draft.</strong></p>
+<p><a href="https://p.superdesign.dev/draft/fc85f85c-c2e4-4438-bfd8-bd66d4d69c6a">Open the Superdesign draft</a> · <a href="https://superdesign.dev/teams/60cba2ca-08b9-4e81-834d-2ed18e30babd/projects/1febc57a-6303-4b74-9d76-c914b9817e7f">Open the design canvas</a></p>
+<figure><img src="14-superdesign-proposal.png" alt="Proposed result-first fitting room showing the blue garment replacing the original pink blouse"><figcaption>Design proposal, not a screenshot of the implemented app. The photo inside it is an actual generated model result.</figcaption></figure>
+
+<h2>Validation</h2>
+<table><tr><th>Check</th><th>Result</th></tr>
+<tr><td>Backend tests</td><td>53 passed</td></tr>
+<tr><td>AI service tests</td><td>91 passed after the provider-capacity regression test</td></tr>
+<tr><td>Backend lint, typecheck, format and production build</td><td>Passed</td></tr>
+<tr><td>AI lint, format and strict type checking</td><td>Passed</td></tr>
+<tr><td>Frontend lint, typecheck and production build</td><td>Passed before the proposed visual redesign</td></tr>
+<tr><td>Shared contracts typecheck and build</td><td>Passed</td></tr>
+<tr><td>Browser flow with fake provider</td><td>Upload, category change, generation, displayed images, saving, sharing, mobile upload, scan and suggestions passed; no page exceptions or API failures in the final run</td></tr>
+<tr><td>Simulated camera</td><td>Camera stream, MediaPipe loading, pose tracking and garment placement passed; no page exceptions</td></tr>
+<tr><td>Real hosted model</td><td>One standalone generation succeeded; later full-stack attempts were blocked by free GPU quota and an unhealthy fallback Space</td></tr>
+</table>
+
+<h2>What still separates this from the intended product</h2>
+<ol>
+<li><strong>Reliable replacement generation:</strong> choose an inference deployment with predictable capacity. Add durable jobs, reconnect/resume, provider health and measured retry behavior. The current in-process Python task map is not durable across restarts.</li>
+<li><strong>Garment coverage:</strong> validate separate top, bottom and one-piece sets before promising support. Shoes, accessories, layering, unusual silhouettes and arbitrary clothing are not established by the current category routing or this test.</li>
+<li><strong>Realism:</strong> build a benchmark covering body types, poses, arm occlusion, prints, logos, garment length and lighting. One successful demo pair does not measure general quality.</li>
+<li><strong>Live experience:</strong> keep generation distinct from the camera. A proposed next stage is person/arm segmentation, deformable garment alignment and inference in a worker, followed by motion and temporal-consistency testing. A flat image overlay cannot establish real-time fabric behavior.</li>
+<li><strong>Fit accuracy:</strong> body estimates and generic brand rules cannot establish actual garment size. Accurate sizing needs garment dimensions, size charts and validation against real try-ons.</li>
+<li><strong>Storage and deployment:</strong> move durable snapshots from database data URIs to private object storage with renewable reads; configure public API URLs, HTTPS, retention, controlled outbound URL fetching and deployment monitoring.</li>
+<li><strong>Accessibility:</strong> enable zoom, increase small labels and touch targets, test focus and screen-reader flows, and respect reduced motion. Screenshot review and the automated flows do not establish WCAG conformance.</li>
+</ol>
+
+<h2>Model sources</h2>
+<p>The public <a href="https://huggingface.co/spaces/yisol/IDM-VTON/blob/main/app.py">IDM-VTON demo source</a> uses an upper-body mask. The <a href="https://huggingface.co/spaces/zhengchong/CatVTON/blob/main/app.py">CatVTON demo source</a> defines the image-editor input and upper/lower/overall categories used by the adapter. <a href="https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=Web">MediaPipe documentation</a> describes landmark tracking; it does not supply a clothing simulation.</p>
+<p>Both current model cards list CC BY-NC-SA 4.0: <a href="https://huggingface.co/yisol/IDM-VTON">IDM-VTON</a>, <a href="https://huggingface.co/zhengchong/CatVTON">CatVTON</a>. Production model selection must account for those stated noncommercial terms; a commercially suitable deployment is unresolved.</p>
+</main>
+</html>

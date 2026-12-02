@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/try-on": {
+      "targetKind": "existing-ui",
+      "projectId": "1febc57a-6303-4b74-9d76-c914b9817e7f",
+      "baselineDraftId": "fc85f85c-c2e4-4438-bfd8-bd66d4d69c6a",
+      "activeDraftId": "fc85f85c-c2e4-4438-bfd8-bd66d4d69c6a",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "b8672440-ff0c-4952-bbab-f72f8aab03e3",
+        "threadiq-existing-logo",
+        "16737418-5135-4ab1-b599-811b35e47a90",
+        "f3121173-a88c-4176-aa5c-b4b023dbaba6"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "threadiq-existing-logo",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/1febc57a-6303-4b74-9d76-c914b9817e7f/brand-assets/threadiq-existing-logo/threadiq-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "frontend/src/app/globals.css",
+        "frontend/src/app/(app)/try-on/page.tsx:1100:1457",
+        "frontend/src/components/studio/live-camera-overlay.tsx:262:528",
+        "frontend/src/components/layout/app-shell.tsx",
+        "frontend/src/components/shared/page-header.tsx",
+        "frontend/src/components/ui/button.tsx",
+        "frontend/src/components/shared/logo.tsx"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "89fcc2ab317d444be89141ef7379aa2748516aeac826ac1097d5ea9f0517f47f",
+        "frontend/src/app/globals.css": "4eeacf76b64d2f16c26d3feae9cf58c4a657c3133c53f9c171e363cbc47682ac",
+        "frontend/src/app/(app)/try-on/page.tsx": "c5b230fbcffd42ffac7a1ded282ba9cb8fc9de875650d30fd11e395d136a39a2",
+        "frontend/src/components/studio/live-camera-overlay.tsx": "2a49f350b5faa3cb0a5ab3655892d1a84cc5ba4c628424ad5e0db3ccb1fccd77",
+        "frontend/src/components/layout/app-shell.tsx": "7b31733861f6520de037f8200276f2d14434253529353bee4b9e68b893d10504",
+        "frontend/src/components/shared/page-header.tsx": "1816ee118138f25f4d24c782ff1c94d0858800b0f18417978ef6a35bd4b570fa",
+        "frontend/src/components/ui/button.tsx": "4c6cbdf8f56a4c5c7748a16ec9835cc43f48c0faebd1d311e65b63992192b263",
+        "frontend/src/components/shared/logo.tsx": "7c65c9202a17b69dcc1db9509193d9de0d3946dbee1120f582a43f29316d9e03"
+      },
+      "components": [
+        {
+          "name": "Sidebar",
+          "id": "bf2d508b-5450-42b8-ab90-e49b426ecc4d",
+          "sourcePath": "frontend/src/components/layout/sidebar.tsx",
+          "logoAssetKey": "threadiq-existing-logo",
+          "currentVersion": 1
+        }
+      ],
+      "drafts": {
+        "fc85f85c-c2e4-4438-bfd8-bd66d4d69c6a": {
+          "title": "ThreadIQ fitting room",
+          "visualDirection": "Cream and black editorial fashion studio; photograph first",
+          "currentVersion": 2
+        }
+      },
+      "updatedAt": "2026-12-02T13:30:14.233927+00:00"
+    }
+  }
+}

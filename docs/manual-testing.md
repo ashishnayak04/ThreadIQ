@@ -2,6 +2,8 @@
 
 Verified 2 December 2026 on the current Windows development machine. The built application runs at **http://localhost:3000/try-on**. Register an account at `/register` or use your existing account.
 
+**Latest manual-test result:** photo generation is currently blocked. The user's submitted job reached the AI service and ended with a hosted quota/capacity error. A subsequent read-only Hugging Face runtime check found IDM-VTON running and the CatVTON fallback in `RUNTIME_ERROR` because its deployment cannot access a gated model. No `HF_TOKEN` is configured locally. An authenticated token may change available quota but does not guarantee capacity or repair the fallback deployment. No private media was resubmitted during diagnosis. Infrastructure readiness below must not be interpreted as successful current generation. Reliable generation testing requires an available inference provider; no GPU resources were purchased or providers silently substituted.
+
 ## What is ready
 
 - Local production frontend, backend and AI service start and respond on ports 3000, 4000 and 8100.

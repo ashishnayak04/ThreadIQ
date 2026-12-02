@@ -789,30 +789,32 @@ export function FittingRoom() {
                     ? "Generate another result"
                     : "Generate photo try-on"}
               </button>
-              <p className="text-center text-xs leading-relaxed text-[#8c867d]">
-                {quotaReached
-                  ? "Your daily generation limit has been reached."
-                  : !originalUrl || !garment
-                    ? "Add your photo and a garment to begin."
-                    : "A new photo, with the selected garment worn on you."}
-              </p>
+              {!resultUrl || quotaReached ? (
+                <p className="text-center text-xs leading-relaxed text-[#8c867d]">
+                  {quotaReached
+                    ? "Your daily generation limit has been reached."
+                    : !originalUrl || !garment
+                      ? "Add your photo and a garment to begin."
+                      : "A new photo, with the selected garment worn on you."}
+                </p>
+              ) : null}
             </div>
-            {garment ? (
-              <button
-                type="button"
-                onClick={() => void saveGarment()}
-                disabled={closetSaving || busy}
-                className="flex min-h-11 items-center gap-2 text-xs text-[#6b665f] hover:text-[#141312] disabled:opacity-40"
-              >
-                {closetSaving ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Plus className="size-3.5" />
-                )}{" "}
-                Add piece to wardrobe
-              </button>
-            ) : null}
           </section>
+          <div className="border-t border-[#e5e0d8] pt-6">
+            <p className="text-sm font-medium">
+              {resultUrl
+                ? "Your look, reimagined."
+                : "A little preparation goes a long way."}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-[#6b665f]">
+              {resultUrl
+                ? "Switch to your original photo to compare the change, or choose another garment to create a new look."
+                : "Use a well-lit photo and a clear garment image. Keep your pose simple and your hands away from the clothing."}
+            </p>
+            <p className="mt-4 text-xs leading-relaxed text-[#8c867d]">
+              AI-generated photo. Physical sizing is not measured.
+            </p>
+          </div>
           {resultUrl ? (
             <section className="space-y-3 border-t border-[#e5e0d8] pt-7">
               <div className="grid grid-cols-2 gap-3">
@@ -867,18 +869,6 @@ export function FittingRoom() {
               ) : null}
             </section>
           ) : null}
-          <div className="border-t border-[#e5e0d8] pt-6">
-            <p className="text-sm font-medium">
-              A little preparation goes a long way.
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-[#6b665f]">
-              Use a well-lit photo and a clear garment image. Keep your pose
-              simple and your hands away from the clothing.
-            </p>
-            <p className="mt-4 text-xs leading-relaxed text-[#8c867d]">
-              AI-generated visualization. Physical sizing is not measured.
-            </p>
-          </div>
           <details className="border-t border-[#e5e0d8] pt-2">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm text-[#6b665f]">
               Import from a link <ChevronDown className="size-4" />
@@ -909,13 +899,28 @@ export function FittingRoom() {
               </button>
             </div>
           </details>
-          {closet.data?.items.length ? (
+          {garment || closet.data?.items.length ? (
             <details className="border-t border-[#e5e0d8] pt-2">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm text-[#6b665f]">
                 Your wardrobe <ChevronDown className="size-4" />
               </summary>
+              {garment ? (
+                <button
+                  type="button"
+                  onClick={() => void saveGarment()}
+                  disabled={closetSaving || busy}
+                  className="mb-3 flex min-h-11 items-center gap-2 text-xs text-[#6b665f] disabled:opacity-40"
+                >
+                  {closetSaving ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="size-3.5" />
+                  )}{" "}
+                  Add selected piece to wardrobe
+                </button>
+              ) : null}
               <div className="grid grid-cols-3 gap-3 pb-4">
-                {closet.data.items.map((item) => (
+                {closet.data?.items.map((item) => (
                   <button
                     key={item.id}
                     type="button"

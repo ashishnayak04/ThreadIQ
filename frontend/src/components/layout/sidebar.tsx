@@ -46,7 +46,7 @@ function NavLink({
       href={href}
       onClick={onNavigate}
       className={cn(
-        "group relative flex min-h-11 items-center justify-between border-b px-0 py-2 text-sm transition-colors",
+        "group relative flex min-h-11 items-center justify-between border-b px-0 py-2 text-sm transition-colors lg:min-h-8",
         active
           ? "border-[#141312] text-[#141312] font-medium"
           : "border-transparent text-[#6B665F] hover:text-[#141312]",
@@ -149,16 +149,16 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav
-        className="flex-1 space-y-2 overflow-y-auto px-8 no-scrollbar"
+        className="flex-1 space-y-1 overflow-y-auto px-8 no-scrollbar"
         aria-label="Primary"
       >
-        <div className="space-y-2">
+        <div className="space-y-1">
           {PRIMARY_NAV.map((item) => (
             <NavLink key={item.href} {...item} onNavigate={onNavigate} />
           ))}
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-1">
           {SECONDARY_NAV.map((item) => (
             <NavLink key={item.href} {...item} onNavigate={onNavigate} />
           ))}

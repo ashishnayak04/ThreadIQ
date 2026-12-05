@@ -1,7 +1,7 @@
 export type Point = { x: number; y: number };
 export type Landmark = Point & { z: number; visibility: number };
 
-export type PersonMask = {
+export type OcclusionMask = {
   width: number;
   height: number;
   alpha: Uint8ClampedArray<ArrayBuffer>;
@@ -18,7 +18,7 @@ export type PoseResponse =
       timestamp: number;
       duration: number;
       landmarks: Landmark[] | null;
-      segmentation: PersonMask | null;
+      occlusion: OcclusionMask | null;
     };
 
 export type Mesh = {

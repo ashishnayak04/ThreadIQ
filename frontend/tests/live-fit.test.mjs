@@ -6,6 +6,7 @@ import {
   smoothPose,
 } from "../src/lib/live-fit/body-mesh.ts";
 import { segmentGarment } from "../src/lib/live-fit/segment-garment.ts";
+import { armMatte } from "../src/lib/live-fit/arm-matte.ts";
 
 function garmentPixels(transparent = false) {
   const width = 96;
@@ -113,4 +114,24 @@ test("smooths displacement while reacting faster to hand movement", () => {
   );
   assert.ok(result[12].x > initial[12].x && result[12].x < next[12].x);
   assert.ok(result[16].x - initial[16].x > result[12].x - initial[12].x);
+});
+
+test("uses arm pixels instead of cutting a full capsule out of the garment", () => {
+  const width = 48;
+  const height = 32;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      data.set(
+        y >= 14 && y <= 17 ? [155, 106, 70, 255] : [15, 45, 135, 255],
+        (y * width + x) * 4,
+      );
+    }
+  }
+  const mask = armMatte({ width, height, data }, [
+    { start: { x: 10, y: 15 }, end: { x: 37, y: 16 }, width: 12 },
+  ]);
+  assert.ok(mask.alpha[15 * width + 23] > 220);
+  assert.equal(mask.alpha[19 * width + 23], 0);
+  assert.equal(mask.alpha[15 * width], 0);
 });

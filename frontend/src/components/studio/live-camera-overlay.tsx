@@ -21,6 +21,7 @@ import {
 
 interface LiveCameraOverlayProps {
   mode: "capture" | "scan" | "ar-tryon";
+  initialFacingMode?: "user" | "environment";
   garmentImageUrl?: string | null;
   garmentCategory?: "upper_body" | "lower_body" | "dresses";
   garmentTitle?: string | null;
@@ -37,6 +38,7 @@ interface LiveCameraOverlayProps {
 
 export function LiveCameraOverlay({
   mode,
+  initialFacingMode = "user",
   garmentImageUrl,
   garmentCategory = "upper_body",
   garmentTitle,
@@ -54,7 +56,7 @@ export function LiveCameraOverlay({
   const [cameraState, setCameraState] = useState<
     "starting" | "live" | "denied"
   >("starting");
-  const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
+  const [facingMode, setFacingMode] = useState(initialFacingMode);
   const [cutout, setCutout] = useState<{ source: string; url: string } | null>(
     null,
   );

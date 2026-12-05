@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { BeforeAfterSlider } from "@/components/studio/before-after-slider";
 import { LiveCameraOverlay } from "@/components/studio/live-camera-overlay";
+import { LiveFittingRoom } from "@/components/studio/live-fitting-room";
 import {
   studioApi,
   type BodySpecs,
@@ -45,9 +46,17 @@ type Garment = {
   imageUrl: string;
   category: TryOnGarmentCategory;
   file?: File;
+  liveSource?: File;
 };
 type Photo = { file: File; dataUrl: string };
-type View = "photo" | "camera" | "result" | "original" | "compare";
+type View =
+  | "photo"
+  | "camera"
+  | "garment-camera"
+  | "live"
+  | "result"
+  | "original"
+  | "compare";
 const defaultSpecs: BodySpecs = {
   body_build: "regular",
   estimated_size: "M",
@@ -128,6 +137,7 @@ export function FittingRoom() {
   const [retainedOriginal, setRetainedOriginal] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Garment | null>(null);
   const [view, setView] = useState<View>("photo");
+  const garmentCameraReturn = useRef<View>("photo");
   const [jobId, setJobId] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [uploading, setUploading] = useState<"person" | "garment" | null>(null);
@@ -187,12 +197,15 @@ export function FittingRoom() {
     quota.data && quota.data.usedToday >= quota.data.limitPerDay,
   );
 
-  const chooseGarment = (next: Garment) => {
+  const chooseGarment = (
+    next: Garment,
+    returnTo: View = view === "live" ? "live" : "photo",
+  ) => {
     if (busy) return;
     if (!person && originalUrl) setRetainedOriginal(originalUrl);
     setChosen(next);
     setJobId(null);
-    setView("photo");
+    setView(returnTo);
     setShareLink(null);
     requestId.current = null;
     save.reset();
@@ -221,6 +234,7 @@ export function FittingRoom() {
           title: file.name.replace(/\.[^.]+$/, "") || "Your garment",
           imageUrl: photo.dataUrl,
           file: photo.file,
+          liveSource: file,
           category: "TOP",
         });
     } catch (error) {
@@ -419,31 +433,33 @@ export function FittingRoom() {
 
   return (
     <div className="fitting-room pb-20 lg:pb-0">
-      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 border-t border-[#e5e0d8] bg-[#faf8f5] px-4 py-3 lg:hidden">
-        <button
-          type="button"
-          disabled={
-            !garment ||
-            !originalUrl ||
-            busy ||
-            Boolean(uploading) ||
-            quotaReached
-          }
-          onClick={() => void generate()}
-          className="flex min-h-12 w-full items-center justify-center gap-2 bg-[#141312] px-4 text-sm font-medium text-white disabled:bg-[#e5e0d8] disabled:text-[#8c867d]"
-        >
-          {busy ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <ArrowRight className="size-4" />
-          )}{" "}
-          {busy
-            ? "Creating your look…"
-            : resultUrl
-              ? "Generate another result"
-              : "Generate photo try-on"}
-        </button>
-      </div>
+      {view !== "live" && view !== "garment-camera" ? (
+        <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 border-t border-[#e5e0d8] bg-[#faf8f5] px-4 py-3 lg:hidden">
+          <button
+            type="button"
+            disabled={
+              !garment ||
+              !originalUrl ||
+              busy ||
+              Boolean(uploading) ||
+              quotaReached
+            }
+            onClick={() => void generate()}
+            className="flex min-h-12 w-full items-center justify-center gap-2 bg-[#141312] px-4 text-sm font-medium text-white disabled:bg-[#e5e0d8] disabled:text-[#8c867d]"
+          >
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <ArrowRight className="size-4" />
+            )}{" "}
+            {busy
+              ? "Creating your look…"
+              : resultUrl
+                ? "Generate another result"
+                : "Generate photo try-on"}
+          </button>
+        </div>
+      ) : null}
       <input
         ref={personInput}
         type="file"
@@ -477,9 +493,18 @@ export function FittingRoom() {
           </p>
         </div>
         <div
-          className="flex w-fit max-w-full items-center bg-[#f2ece1] p-1"
-          aria-label="Photo view"
+          className="flex w-fit max-w-full flex-wrap items-center bg-[#f2ece1] p-1"
+          aria-label="Fitting room view"
         >
+          <button
+            type="button"
+            aria-pressed={view === "live"}
+            onClick={() => setView(view === "live" ? "photo" : "live")}
+            className={`inline-flex min-h-10 items-center gap-2 px-4 text-xs font-medium transition-colors ${view === "live" ? "bg-white text-[#141312]" : "text-[#6b665f]"}`}
+          >
+            <Camera className="size-3.5" />{" "}
+            {view === "live" ? "Exit live try-on" : "Live try-on"}
+          </button>
           <button
             type="button"
             aria-pressed={showResult}
@@ -502,8 +527,52 @@ export function FittingRoom() {
       </header>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-8 pt-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,1fr)] lg:gap-10 lg:pt-10 xl:gap-12">
-        <section className="min-w-0 space-y-4" aria-label="Photo stage">
-          {view === "camera" ? (
+        <section className="min-w-0 space-y-4" aria-label="Fitting room stage">
+          {view === "live" ? (
+            <>
+              <LiveFittingRoom
+                source={
+                  garment?.category === "TOP"
+                    ? (garment.liveSource ?? garment.file ?? garment.imageUrl)
+                    : null
+                }
+                title={garment?.title}
+              />
+              {garment && garment.category !== "TOP" ? (
+                <p className="text-sm text-[#6b665f]">
+                  Choose a top for live try-on. This garment can be used in
+                  photo try-on.
+                </p>
+              ) : null}
+            </>
+          ) : view === "garment-camera" ? (
+            <div className="space-y-4">
+              <button
+                type="button"
+                className={quietButton}
+                onClick={() => setView(garmentCameraReturn.current)}
+              >
+                <ArrowLeft className="size-4" /> Back to fitting room
+              </button>
+              <LiveCameraOverlay
+                mode="capture"
+                initialFacingMode="environment"
+                actionLabel="Use this garment photo"
+                onCapture={(photo) =>
+                  chooseGarment(
+                    {
+                      title: "Captured garment",
+                      imageUrl: photo.dataUrl,
+                      file: photo.file,
+                      category: "TOP",
+                    },
+                    garmentCameraReturn.current,
+                  )
+                }
+                busy={busy}
+              />
+            </div>
+          ) : view === "camera" ? (
             <div className="space-y-4">
               <button
                 type="button"
@@ -763,6 +832,19 @@ export function FittingRoom() {
                 </span>
               </button>
             )}
+            <button
+              type="button"
+              className={quietButton}
+              disabled={busy || Boolean(uploading)}
+              onClick={() => {
+                garmentCameraReturn.current =
+                  view === "garment-camera" ? "photo" : view;
+                setView("garment-camera");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              <Camera className="size-4" /> Photograph a garment
+            </button>
             <div className="space-y-3">
               <button
                 type="button"

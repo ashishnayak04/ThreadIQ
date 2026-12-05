@@ -1,6 +1,6 @@
 import type { BodyMesh } from "./body-mesh";
 import type { PreparedGarment } from "./prepare-garment";
-import type { PersonMask, Point } from "./protocol";
+import type { OcclusionMask, Point } from "./protocol";
 
 function drawTriangle(
   ctx: CanvasRenderingContext2D,
@@ -60,12 +60,12 @@ export function createCompositor(canvas: HTMLCanvasElement) {
   const occlusionContext = occlusion.getContext("2d");
   if (!ctx || !maskContext || !occlusionContext)
     throw new Error("Canvas rendering is unavailable.");
-  let lastMask: PersonMask | null = null;
+  let lastMask: OcclusionMask | null = null;
 
   return (
     garment: PreparedGarment | null,
     body: BodyMesh | null,
-    mask: PersonMask | null,
+    mask: OcclusionMask | null,
     opacity: number,
   ) => {
     const { width, height } = canvas;

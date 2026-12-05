@@ -157,6 +157,24 @@ export function fitTop(
     return [wings[0], core[0], center, core[1], wings[1]];
   });
 
+  return {
+    points,
+    occluders: foregroundArms(landmarks, width, height),
+    partial,
+  };
+}
+
+export function foregroundArms(
+  landmarks: Landmark[],
+  width: number,
+  height: number,
+): Occluder[] {
+  if (!faceForward(landmarks)) return [];
+  const px = (point: Point) => ({ x: point.x * width, y: point.y * height });
+  const ls = px(landmarks[12]);
+  const rs = px(landmarks[11]);
+  const span = Math.hypot(rs.x - ls.x, rs.y - ls.y);
+  const shoulderDepth = [landmarks[12].z, landmarks[11].z];
   const occluders: Occluder[] = [];
   for (const [side, indexes] of [
     [0, [14, 16, 18, 20, 22]],
@@ -185,15 +203,13 @@ export function fitTop(
     );
     if (visible(wrist) && (isFront(wrist) || crossesTorso(wrist))) {
       const tip = hand.length
-        ? hand
-            .map(px)
-            .reduce(
-              (mean, point) => ({
-                x: mean.x + point.x / hand.length,
-                y: mean.y + point.y / hand.length,
-              }),
-              { x: 0, y: 0 },
-            )
+        ? hand.map(px).reduce(
+            (mean, point) => ({
+              x: mean.x + point.x / hand.length,
+              y: mean.y + point.y / hand.length,
+            }),
+            { x: 0, y: 0 },
+          )
         : px(wrist);
       occluders.push({ start: px(wrist), end: tip, width: span * 0.22 });
     }
@@ -206,5 +222,5 @@ export function fitTop(
       });
     }
   }
-  return { points, occluders, partial };
+  return occluders;
 }

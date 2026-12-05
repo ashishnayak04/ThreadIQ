@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { POSE_MODEL_URL, POSE_WASM_ROOT } from "@/lib/live-fit/vision-assets";
 
 export interface PoseLandmarksSummary {
   shoulder_width_norm: number;
@@ -24,11 +25,6 @@ interface SmoothedBox {
   w: number;
   angle: number;
 }
-
-const WASM_ROOT =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
-const MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
 function emaSmooth(
   prev: SmoothedBox | null,
@@ -91,10 +87,10 @@ export function usePoseTracker(
     async function init() {
       try {
         const vision = await import("@mediapipe/tasks-vision");
-        const fileset = await vision.FilesetResolver.forVisionTasks(WASM_ROOT);
+        const fileset = await vision.FilesetResolver.forVisionTasks(POSE_WASM_ROOT);
         const createTracker = (delegate: "GPU" | "CPU") =>
           vision.PoseLandmarker.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: MODEL_URL, delegate },
+            baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate },
             runningMode: "VIDEO",
             numPoses: 1,
           });

@@ -13,6 +13,7 @@ async function bootstrap(): Promise<void> {
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, environment: env.NODE_ENV }, 'server.started');
   });
+  container.decartTrials.attach(server);
 
   // Background GC for try-on: reaps stuck jobs and collects orphaned assets.
   let gcTimer: NodeJS.Timeout | null = null;
@@ -41,6 +42,7 @@ async function bootstrap(): Promise<void> {
   const shutdown = (signal: string): void => {
     logger.info({ signal }, 'server.shutting_down');
     if (gcTimer) clearInterval(gcTimer);
+    container.decartTrials.close();
     server.close((error) => {
       void disconnectDatabase().then(() => {
         if (error) {

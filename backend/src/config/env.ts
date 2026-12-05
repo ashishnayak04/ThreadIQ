@@ -75,6 +75,26 @@ const envSchema = z.object({
   OBJECT_STORE_DIR: z.string().default('storage'),
   SIGNED_URL_TTL_SECONDS: z.coerce.number().int().positive().default(600),
 
+  DECART_TRIAL_ENABLED: z.enum(['false', 'true']).default('false'),
+  DECART_API_KEY: z.string().default(''),
+  DECART_TRIAL_USER_IDS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  DECART_TRIAL_RUN_ID: z
+    .string()
+    .regex(/^[\w-]*$/)
+    .max(64)
+    .default(''),
+  DECART_TRIAL_MAX_SECONDS: z.coerce.number().int().min(10).max(120).default(20),
+  DECART_TRIAL_BUDGET_MICRO_USD: z.coerce.number().int().min(0).max(100_000_000).default(0),
+  DECART_TRIAL_RATE_MICRO_USD: z.coerce.number().int().min(20_000).max(1_000_000).default(20_000),
+
   COOKIE_SECURE: z
     .string()
     .default('false')

@@ -136,6 +136,19 @@ model User {
   @@index([createdAt])
 }
 
+// The trial keeps reservations even if a worker dies before provider metering arrives.
+model DecartTrialReservation {
+  id               String   @id
+  runId            String
+  reservedMicros   Int
+  createdAt        DateTime @default(now())
+  activeUntil      DateTime
+  endedAt          DateTime?
+  providerSeconds  Float?
+
+  @@index([runId, activeUntil])
+}
+
 // OAuth connections (Google today, more providers in the future).
 model Account {
   id                String    @id @default(cuid())

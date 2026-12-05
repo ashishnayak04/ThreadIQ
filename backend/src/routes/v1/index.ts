@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import type { Container } from '../../config/container.js';
+import { createLiveExperimentRoutes } from './live-experiment.routes.js';
 import { createAuthRoutes } from './auth.routes.js';
 import { createChatRoutes } from './chat.routes.js';
 import { createDashboardRoutes } from './dashboard.routes.js';
@@ -24,6 +25,7 @@ export function createApiRouter(c: Container): Router {
   router.use('/dashboard', createDashboardRoutes(c));
   router.use('/studio', createStudioRoutes(c));
   router.use('/try-on', createTryOnRoutes(c));
+  router.use('/live-experiment', createLiveExperimentRoutes(c));
 
   return router;
 }

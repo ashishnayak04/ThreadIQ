@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 
 import { AiClient } from '../ai/client.js';
 import type { IAiClient } from '../interfaces/service.interface.js';
+import { DecartTrials } from '../live-experiment/decart.js';
 import {
   AssetRepository,
   ChatMessageRepository,
@@ -58,6 +59,7 @@ export interface Container {
   tryOnJobRepository: TryOnJobRepository;
   tryOnService: TryOnService;
   tryOnClient: TryOnClient;
+  decartTrials: DecartTrials;
 }
 
 export interface ContainerOverrides {
@@ -208,5 +210,6 @@ export function createContainer(overrides: ContainerOverrides = {}): Container {
     tryOnJobRepository,
     tryOnService,
     tryOnClient,
+    decartTrials: new DecartTrials(env, db),
   };
 }

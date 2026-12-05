@@ -10,6 +10,8 @@ import { RedirectIfAuthed } from "@/components/auth/redirect-if-authed";
 import { AuthFormShell } from "@/components/auth/auth-form-shell";
 import { PasswordInput } from "@/components/auth/password-input";
 import { useRegister } from "@/lib/hooks/use-auth";
+import { useMounted } from "@/lib/hooks/use-mounted";
+import { authDestination } from "@/lib/auth-destination";
 
 const registerSchema = z
   .object({
@@ -33,6 +35,8 @@ type RegisterValues = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
   const registerUser = useRegister();
+  const mounted = useMounted();
+  const loginHref = mounted ? `/login?next=${encodeURIComponent(authDestination())}` : "/login";
 
   const {
     register,
@@ -58,7 +62,7 @@ export default function RegisterPage() {
         footer={
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-bold text-[#141312] underline underline-offset-4">
+            <Link href={loginHref} className="font-bold text-[#141312] underline underline-offset-4">
               Sign in
             </Link>
           </>

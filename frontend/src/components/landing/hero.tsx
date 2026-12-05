@@ -125,8 +125,7 @@ export function Hero() {
                 data-hero="desc"
                 className="mt-6 max-w-xl text-base sm:text-lg leading-relaxed text-[#524F4A] font-sans"
               >
-                Never struggle with what to wear again. ThreadIQ learns your body type, budget, and taste
-                to recommend head-to-toe outfits for work, dates, weddings, and every day in between.
+                See how a top looks in the live fitting room, or get complete outfit ideas for your plans, taste, and budget.
               </p>
             </div>
 
@@ -134,18 +133,18 @@ export function Hero() {
             <div data-hero="actions" className="mt-10 space-y-8">
               <div className="flex flex-wrap items-center gap-4">
                 <Link
-                  href="/register"
+                  href="/try-on"
                   className="group inline-flex items-center justify-center gap-3 bg-[#141312] px-8 py-4 text-xs font-bold uppercase tracking-widest text-[#FAF8F5] transition-all hover:bg-[#262422]"
                 >
-                  <span>Start Styling For Free</span>
+                  <span>Try On Clothes</span>
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </Link>
 
                 <Link
-                  href="#how-it-works"
+                  href="/stylist"
                   className="inline-flex items-center justify-center border border-[#141312] px-7 py-4 text-xs font-bold uppercase tracking-widest text-[#141312] transition-colors hover:bg-[#141312] hover:text-[#FAF8F5]"
                 >
-                  See How It Works
+                  Ask ThreadIQ
                 </Link>
               </div>
 

@@ -10,6 +10,8 @@ import { RedirectIfAuthed } from "@/components/auth/redirect-if-authed";
 import { AuthFormShell } from "@/components/auth/auth-form-shell";
 import { PasswordInput } from "@/components/auth/password-input";
 import { useLogin } from "@/lib/hooks/use-auth";
+import { useMounted } from "@/lib/hooks/use-mounted";
+import { authDestination } from "@/lib/auth-destination";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
@@ -20,6 +22,8 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const login = useLogin();
+  const mounted = useMounted();
+  const registerHref = mounted ? `/register?next=${encodeURIComponent(authDestination())}` : "/register";
 
   const {
     register,
@@ -39,7 +43,7 @@ export default function LoginPage() {
         footer={
           <>
             New to ThreadIQ?{" "}
-            <Link href="/register" className="font-bold text-[#141312] underline underline-offset-4">
+            <Link href={registerHref} className="font-bold text-[#141312] underline underline-offset-4">
               Create an account free
             </Link>
           </>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api/client";
+import { authDestination } from "@/lib/auth-destination";
 import { authApi, usersApi, type RegisterInput } from "@/lib/api/endpoints";
 import { useAuthStore } from "@/lib/store/auth";
 
@@ -30,7 +31,7 @@ export function useLogin() {
     onSuccess: (data) => {
       setSession(data.user, data.accessToken);
       toast.success(`Welcome back, ${data.user.firstName}`);
-      router.push("/try-on");
+      router.push(authDestination());
     },
     onError: (error) => {
       toast.error(error instanceof ApiError ? error.message : "Unable to sign in");
@@ -47,7 +48,7 @@ export function useRegister() {
     onSuccess: (data) => {
       setSession(data.user, data.accessToken);
       toast.success(`Welcome to ThreadIQ, ${data.user.firstName}`);
-      router.push("/try-on");
+      router.push(authDestination());
     },
     onError: (error) => {
       toast.error(error instanceof ApiError ? error.message : "Unable to create your account");

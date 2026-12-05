@@ -47,16 +47,36 @@ const garmentCutoutSchema = z.object({
   imageUrl: z.string().min(8).max(2000000),
 });
 
+const stylePlansSchema = z.object({
+  occasion: z.enum(['everyday', 'office', 'evening', 'formal', 'outdoor']),
+  weather: z.enum(['hot', 'mild', 'cold', 'rain']).default('mild'),
+  outside: z.boolean().default(false),
+  style: z.enum(['minimal', 'classic', 'relaxed', 'expressive']).optional(),
+  fit: z.enum(['relaxed', 'regular', 'tailored']).optional(),
+  color: z
+    .enum(['black', 'white', 'gray', 'navy', 'blue', 'earth', 'green', 'red', 'warm', 'purple'])
+    .optional(),
+  budget: z.enum(['reuse', 'value', 'flexible']).default('value'),
+  silhouette: z.enum(['either', 'separates', 'dress']).default('either'),
+});
+
 const saveSpecsSchema = z.object({
   specs: bodySpecsSchema,
   occasion: z.string().trim().max(120).optional(),
 });
 
+const closetCategory = z.enum(['upper_body', 'lower_body', 'dresses']).default('upper_body');
 const closetItemSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  category: z.enum(['upper_body', 'lower_body', 'dresses']).default('upper_body'),
+  category: closetCategory,
   imageUrl: z.string().min(8).max(2000000),
 });
+
+function readClosetCategory(items: unknown) {
+  const value = (items as { category?: unknown } | null)?.category;
+  const parsed = closetCategory.safeParse(value);
+  return parsed.success ? parsed.data : 'upper_body';
+}
 
 const extractGarmentSchema = z.object({
   url: z.string().url().max(2048),
@@ -136,6 +156,33 @@ export function createStudioRoutes(c: Container): Router {
       next(err);
     }
   });
+
+  router.post(
+    '/style-plans',
+    auth,
+    validate({ body: stylePlansSchema }),
+    async (req, res, next) => {
+      try {
+        const rows = await c.prisma.savedLook.findMany({
+          where: { userId: req.user!.id, source: 'MANUAL', imageUrl: { not: null } },
+          orderBy: { createdAt: 'desc' },
+          take: 24,
+          select: { id: true, title: true, items: true },
+        });
+        const data = await forwardToAiStudio(c, '/style-plans', {
+          ...(req.body as z.infer<typeof stylePlansSchema>),
+          wardrobe: rows.map((row) => ({
+            id: row.id,
+            title: row.title,
+            category: readClosetCategory(row.items),
+          })),
+        });
+        res.status(200).json({ success: true, data });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   router.post(
     '/suggest-outfits',
@@ -245,11 +292,10 @@ export function createStudioRoutes(c: Container): Router {
       const items = rows
         .map((row) => {
           if (!row.imageUrl) return null;
-          const meta = row.items as { category?: string } | null;
           return {
             id: row.id,
             title: row.title,
-            category: (meta?.category ?? 'upper_body') as 'upper_body' | 'lower_body' | 'dresses',
+            category: readClosetCategory(row.items),
             imageUrl: row.imageUrl,
             createdAt: row.createdAt.toISOString(),
           };

@@ -14,8 +14,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!mounted) return;
-    if (status === "unauthenticated") {
-      router.replace("/login?next=" + encodeURIComponent(window.location.pathname));
+    if (status !== "authenticated") {
+      router.replace("/login?next=" + encodeURIComponent(window.location.pathname + window.location.search));
     }
   }, [mounted, status, router]);
 

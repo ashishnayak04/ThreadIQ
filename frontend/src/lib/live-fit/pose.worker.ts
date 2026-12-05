@@ -1,4 +1,5 @@
 import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { observeOutfitColor } from "../style/outfit-color";
 import { armMatte } from "./arm-matte";
 import { foregroundArms } from "./body-mesh";
 import { POSE_MODEL_URL, POSE_WASM_ROOT } from "./vision-assets";
@@ -33,13 +34,14 @@ self.addEventListener(
       return;
     }
 
-    const { bitmap, timestamp } = data;
+    const { bitmap, timestamp, purpose } = data;
     try {
       if (!tracker) throw new Error("Pose tracker is unavailable");
       const start = performance.now();
       tracker.detectForVideo(bitmap, timestamp, (result) => {
         const landmarks = result.landmarks[0] ?? null;
         let occlusion = null;
+        let color = undefined;
         if (landmarks) {
           const ratio = Math.min(
             1,
@@ -47,8 +49,9 @@ self.addEventListener(
           );
           const width = Math.max(1, Math.round(bitmap.width * ratio));
           const height = Math.max(1, Math.round(bitmap.height * ratio));
-          const arms = foregroundArms(landmarks, width, height);
-          if (arms.length) {
+          const arms =
+            purpose === "color" ? [] : foregroundArms(landmarks, width, height);
+          if (purpose === "color" || arms.length) {
             if (!matteCanvas) {
               matteCanvas = new OffscreenCanvas(width, height);
               matteContext = matteCanvas.getContext("2d", {
@@ -61,10 +64,10 @@ self.addEventListener(
             }
             if (matteContext) {
               matteContext.drawImage(bitmap, 0, 0, width, height);
-              occlusion = armMatte(
-                matteContext.getImageData(0, 0, width, height),
-                arms,
-              );
+              const pixels = matteContext.getImageData(0, 0, width, height);
+              if (purpose === "color")
+                color = observeOutfitColor(pixels, landmarks);
+              else occlusion = armMatte(pixels, arms);
             }
           }
         }
@@ -75,6 +78,7 @@ self.addEventListener(
             duration: performance.now() - start,
             landmarks,
             occlusion,
+            color,
           },
           occlusion ? [occlusion.alpha.buffer] : [],
         );

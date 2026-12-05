@@ -1,17 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-
 import { BottomNav, Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { RequireAuth } from "@/components/layout/require-auth";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-
-  // The stylist page has its own immersive shell.
-  const immersive = pathname.startsWith("/stylist");
-
   return (
     <RequireAuth>
       <div className="min-h-dvh">
@@ -21,14 +14,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <Topbar />
 
-        <div className={immersive ? "lg:pl-64" : "pb-20 lg:pb-0 lg:pl-64"}>
-          <main
-            className={
-              immersive
-                ? ""
-                : "mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-12 lg:py-10"
-            }
-          >
+        <div className="pb-20 lg:pb-0 lg:pl-64">
+          <main className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-12 lg:py-10">
             {children}
           </main>
         </div>

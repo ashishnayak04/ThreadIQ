@@ -22,6 +22,7 @@ import {
 interface LiveCameraOverlayProps {
   mode: "capture" | "scan" | "ar-tryon";
   initialFacingMode?: "user" | "environment";
+  onPreview?: (video: HTMLVideoElement) => (() => void) | undefined;
   garmentImageUrl?: string | null;
   garmentCategory?: "upper_body" | "lower_body" | "dresses";
   garmentTitle?: string | null;
@@ -39,6 +40,7 @@ interface LiveCameraOverlayProps {
 export function LiveCameraOverlay({
   mode,
   initialFacingMode = "user",
+  onPreview,
   garmentImageUrl,
   garmentCategory = "upper_body",
   garmentTitle,
@@ -124,6 +126,11 @@ export function LiveCameraOverlay({
       stopStream();
     };
   }, [facingMode, stopStream]);
+
+  useEffect(() => {
+    if (cameraState === "live" && videoRef.current)
+      return onPreview?.(videoRef.current);
+  }, [cameraState, onPreview]);
 
   // Fetch transparent garment cutouts when entering AR mode
   useEffect(() => {
@@ -304,17 +311,21 @@ export function LiveCameraOverlay({
             <CameraOff className="size-7 text-[#D8CBB8]" />
             <p className="text-sm font-medium">Camera permission unavailable</p>
             <p className="text-xs text-[#C2B8A3]">
-              Allow camera access or upload a photo to continue.
+              {onPreview
+                ? "Allow camera access or choose a color manually."
+                : "Allow camera access or upload a photo to continue."}
             </p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload className="mr-2 size-3.5" />
-              Upload photo instead
-            </Button>
+            {!onPreview ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="mr-2 size-3.5" />
+                Upload photo instead
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
@@ -447,66 +458,68 @@ export function LiveCameraOverlay({
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-md flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+      {!onPreview ? (
+        <div className="mx-auto flex max-w-md flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCameraState("starting");
+                setFacingMode((m) => (m === "user" ? "environment" : "user"));
+              }}
+            >
+              <RefreshCw className="mr-1.5 size-3.5" />
+              Flip
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="mr-1.5 size-3.5" />
+              Upload
+            </Button>
+            <Button
+              type="button"
+              variant={handsFree ? "default" : "outline"}
+              size="sm"
+              disabled={cameraState !== "live" || busy}
+              onClick={() => {
+                setCountdown(null);
+                setHandsFree((v) => !v);
+              }}
+            >
+              <Timer className="mr-1.5 size-3.5" />
+              {handsFree ? "Cancel 3-2-1" : "3-2-1 Auto"}
+            </Button>
+          </div>
+
           <Button
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setCameraState("starting");
-              setFacingMode((m) => (m === "user" ? "environment" : "user"));
-            }}
-          >
-            <RefreshCw className="mr-1.5 size-3.5" />
-            Flip
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload className="mr-1.5 size-3.5" />
-            Upload
-          </Button>
-          <Button
-            type="button"
-            variant={handsFree ? "default" : "outline"}
-            size="sm"
+            size="lg"
+            className="w-full sm:w-auto"
             disabled={cameraState !== "live" || busy}
-            onClick={() => {
-              setCountdown(null);
-              setHandsFree((v) => !v);
-            }}
+            onClick={handleSnap}
           >
-            <Timer className="mr-1.5 size-3.5" />
-            {handsFree ? "Cancel 3-2-1" : "3-2-1 Auto"}
+            <Sparkles className="mr-2 size-4" />
+            {busy ? "Processing…" : actionLabel}
           </Button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              void handleUploadFallback(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
         </div>
-
-        <Button
-          type="button"
-          size="lg"
-          className="w-full sm:w-auto"
-          disabled={cameraState !== "live" || busy}
-          onClick={handleSnap}
-        >
-          <Sparkles className="mr-2 size-4" />
-          {busy ? "Processing…" : actionLabel}
-        </Button>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          onChange={(e) => {
-            void handleUploadFallback(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-      </div>
+      ) : null}
     </div>
   );
 }

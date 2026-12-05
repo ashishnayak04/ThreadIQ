@@ -17,6 +17,7 @@ from app.studio.schemas import (
     StudioApiSuccess,
 )
 from app.studio.size_predictor import predict_brand_sizes
+from app.studio.style_ranker import StyleRequest, rank_style_plans
 from app.studio.url_scraper import extract_garment_from_url
 from app.studio.weekly_planner import build_weekly_plan
 
@@ -89,6 +90,13 @@ async def garment_cutout(payload: GarmentCutoutRequest) -> StudioApiSuccess:
         ) from exc
 
     return StudioApiSuccess(data={"cutoutDataUri": cutout_data_uri})
+
+
+@router.post("/style-plans", response_model=StudioApiSuccess)
+async def style_plans(payload: StyleRequest) -> StudioApiSuccess:
+    return StudioApiSuccess(
+        data={"plans": [plan.model_dump() for plan in rank_style_plans(payload)]}
+    )
 
 
 @router.post("/extract-garment", response_model=StudioApiSuccess)

@@ -129,14 +129,22 @@ function PhotoImage({
   );
 }
 
-export function FittingRoom() {
+export function FittingRoom({
+  initialClosetItem,
+  openLive = false,
+}: {
+  initialClosetItem?: string;
+  openLive?: boolean;
+}) {
   const personInput = useRef<HTMLInputElement>(null);
   const garmentInput = useRef<HTMLInputElement>(null);
   const requestId = useRef<string | null>(null);
   const [person, setPerson] = useState<Photo | null>(null);
   const [retainedOriginal, setRetainedOriginal] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Garment | null>(null);
-  const [view, setView] = useState<View>("photo");
+  const [view, setView] = useState<View>(
+    initialClosetItem && openLive ? "live" : "photo",
+  );
   const garmentCameraReturn = useRef<View>("photo");
   const [jobId, setJobId] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -151,6 +159,7 @@ export function FittingRoom() {
   const [plan, setPlan] = useState<WeeklyPlanDay[]>([]);
   const [planning, setPlanning] = useState(false);
   const [importUrl, setImportUrl] = useState("");
+  const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [shareLink, setShareLink] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -174,6 +183,9 @@ export function FittingRoom() {
     retainedOriginal ??
     active.data?.personAssetUrl?.url ??
     null;
+  const linked = initialClosetItem
+    ? closet.data?.items.find((item) => item.id === initialClosetItem)
+    : undefined;
   const garment: Garment | null =
     chosen ??
     (job && active.data?.garmentAssetUrl
@@ -182,7 +194,13 @@ export function FittingRoom() {
           imageUrl: active.data.garmentAssetUrl.url,
           category: job.garmentCategory,
         }
-      : null);
+      : !jobId && linked
+        ? {
+            title: linked.title,
+            imageUrl: linked.imageUrl,
+            category: toCategory(linked.category),
+          }
+        : null);
   const specs = specsDraft ?? profile.data?.specs ?? defaultSpecs;
   const busy =
     preparing ||
@@ -364,9 +382,26 @@ export function FittingRoom() {
   };
   const importGarment = async () => {
     if (!importUrl.trim() || busy) return;
+    let url: URL;
+    try {
+      url = new URL(importUrl.trim());
+      if (
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username ||
+        url.password
+      ) {
+        throw new Error("Unsupported garment URL");
+      }
+    } catch {
+      setImportError(
+        "Enter a valid HTTP or HTTPS product link, or upload the garment image.",
+      );
+      return;
+    }
+    setImportError(null);
     setImporting(true);
     try {
-      const imported = await studioApi.extractGarment(importUrl.trim());
+      const imported = await studioApi.extractGarment(url.href);
       chooseGarment({
         title: imported.title,
         imageUrl: imported.imageUrl,
@@ -374,10 +409,8 @@ export function FittingRoom() {
       });
       setImportUrl("");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not import this garment. Upload its photo instead.",
+      setImportError(
+        `${error instanceof Error ? error.message : "This garment link could not be opened."} You can upload the image instead.`,
       );
     } finally {
       setImporting(false);
@@ -530,14 +563,22 @@ export function FittingRoom() {
         <section className="min-w-0 space-y-4" aria-label="Fitting room stage">
           {view === "live" ? (
             <>
-              <LiveFittingRoom
-                source={
-                  garment?.category === "TOP"
-                    ? (garment.liveSource ?? garment.file ?? garment.imageUrl)
-                    : null
-                }
-                title={garment?.title}
-              />
+              {initialClosetItem && !garment ? (
+                <p className="text-sm text-[#6b665f]">
+                  {closet.isPending
+                    ? "Loading your wardrobe…"
+                    : "This wardrobe piece is unavailable. Choose another top to continue."}
+                </p>
+              ) : (
+                <LiveFittingRoom
+                  source={
+                    garment?.category === "TOP"
+                      ? (garment.liveSource ?? garment.file ?? garment.imageUrl)
+                      : null
+                  }
+                  title={garment?.title}
+                />
+              )}
               {garment && garment.category !== "TOP" ? (
                 <p className="text-sm text-[#6b665f]">
                   Choose a top for live try-on. This garment can be used in
@@ -962,10 +1003,31 @@ export function FittingRoom() {
                   className={`${control} mt-2`}
                   type="url"
                   value={importUrl}
-                  onChange={(e) => setImportUrl(e.target.value)}
+                  aria-invalid={Boolean(importError)}
+                  aria-describedby={
+                    importError ? "garment-import-error" : undefined
+                  }
+                  onChange={(e) => {
+                    setImportUrl(e.target.value);
+                    setImportError(null);
+                  }}
                   placeholder="https://…"
                 />
               </label>
+              {importError ? (
+                <div className="space-y-1 text-xs text-[#9e2a1b]">
+                  <p id="garment-import-error" role="alert">
+                    {importError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => garmentInput.current?.click()}
+                    className="min-h-9 underline underline-offset-4"
+                  >
+                    Upload garment image
+                  </button>
+                </div>
+              ) : null}
               <button
                 type="button"
                 className={quietButton}

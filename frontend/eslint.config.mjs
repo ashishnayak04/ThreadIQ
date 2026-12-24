@@ -19,6 +19,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/vision/**", // Locally provisioned upstream model runtime.
   ]),
 ]);
 

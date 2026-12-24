@@ -30,6 +30,29 @@ export function faceForward(points: Landmark[]) {
   );
 }
 
+// The 2D mesh cannot safely drape onto a deeply foreshortened or bent
+// torso. Hide the overlay rather than drawing a floating, detached shirt.
+export function canFitTopPose(points: Landmark[], width: number, height: number) {
+  if (!faceForward(points) || width <= 0 || height <= 0) return false;
+  const [left, right] = [points[12], points[11]];
+  const hips = [points[24], points[23]];
+  // A cropped waist is allowed; reject extreme posture only with reliable hips.
+  if (hips.some((hip) => !hip || hip.visibility < 0.52 || !within(hip, 0.07)))
+    return true;
+  const dx = (right.x - left.x) * width;
+  const dy = (right.y - left.y) * height;
+  const span = Math.hypot(dx, dy);
+  const shoulderX = (left.x + right.x) / 2;
+  const shoulderY = (left.y + right.y) / 2;
+  const hipX = (hips[0].x + hips[1].x) / 2;
+  const hipY = (hips[0].y + hips[1].y) / 2;
+  const vertical = ((hipY - shoulderY) * height * dx -
+    (hipX - shoulderX) * width * dy) / span;
+  // Relative z is model-dependent (even an upright torso can report a
+  // large shoulder-to-hip offset), so use image-plane projection here.
+  return vertical >= span * 0.8;
+}
+
 export function smoothPose(
   previous: Landmark[] | null,
   target: Landmark[],
@@ -66,7 +89,7 @@ export function fitTop(
   width: number,
   height: number,
 ): BodyMesh | null {
-  if (!faceForward(landmarks)) return null;
+  if (!canFitTopPose(landmarks, width, height)) return null;
   const px = (point: Point) => ({ x: point.x * width, y: point.y * height });
   const ls = px(landmarks[12]);
   const rs = px(landmarks[11]);

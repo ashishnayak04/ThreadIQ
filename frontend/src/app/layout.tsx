@@ -15,11 +15,11 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "ThreadIQ — AI Personal Fashion Intelligence",
+    default: "ThreadIQ — Your Wardrobe & Fitting Studio",
     template: "%s · ThreadIQ",
   },
   description:
-    "ThreadIQ is an AI-powered personal fashion intelligence platform that learns your taste, occasions, and budget to deliver curated styling and outfit confidence.",
+    "Build a device-local wardrobe, preview tops with your camera, and plan practical outfits.",
   keywords: [
     "fashion intelligence",
     "AI stylist",
@@ -43,9 +43,9 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL("http://localhost:3000"),
   openGraph: {
-    title: "ThreadIQ — AI Personal Fashion Intelligence",
+    title: "ThreadIQ — Your Wardrobe & Fitting Studio",
     description:
-      "A luxury fashion intelligence platform. Converse naturally with your AI stylist, discover curated looks, and elevate your personal style.",
+      "A device-local wardrobe, camera-based top preview, and practical outfit planner.",
     type: "website",
   },
 };

@@ -23,6 +23,9 @@ export function setRefreshTokenCookie(res: Response, token: string): void {
 
 export function clearRefreshTokenCookie(res: Response): void {
   res.clearCookie(env.REFRESH_TOKEN_COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: 'lax',
     path: COOKIE_PATH,
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
   });

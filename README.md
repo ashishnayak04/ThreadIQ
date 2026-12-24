@@ -364,3 +364,11 @@ on `401` the client transparently rotates the refresh token and retries once.
 ## License
 
 [MIT](LICENSE)
+
+## Hosting a private beta
+
+See the [private beta release gate](docs/private-beta.md) for hosting settings, disabled provider features, and the smoke checks required before sharing.
+
+## Device studio
+
+The homepage now opens a no-account, device-local wardrobe and outfit planner. Camera top preview is a compositing feature, not generative replacement. The separate account workspace requires the backend. See [device studio](docs/device-studio.md) for storage, privacy and verification details.

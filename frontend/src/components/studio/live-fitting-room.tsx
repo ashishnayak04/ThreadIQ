@@ -21,7 +21,7 @@ type GarmentState = {
 };
 const trackingMessage: Record<TrackingStatus, string> = {
   loading: "Loading body tracking…",
-  align: "Face the camera with both shoulders in frame.",
+  align: "Stand upright facing the camera, with shoulders and torso in frame.",
   tracking: "Body tracking active",
   partial: "Upper body tracked. Step back to include your hips.",
   error: "Body tracking could not start. Retry or use photo try-on.",

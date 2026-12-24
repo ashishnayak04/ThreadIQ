@@ -1,4 +1,4 @@
-import { faceForward, fitTop, smoothPose } from "./body-mesh";
+import { canFitTopPose, fitTop, smoothPose } from "./body-mesh";
 import { createCompositor } from "./compositor";
 import type { PreparedGarment } from "./prepare-garment";
 import type { Landmark, PoseRequest, PoseResponse } from "./protocol";
@@ -98,7 +98,7 @@ export function startFittingSession({
     busy = false;
     clearTimeout(frameTimeout);
     latest = data;
-    if (data.landmarks && faceForward(data.landmarks))
+    if (data.landmarks && canFitTopPose(data.landmarks, video.videoWidth, video.videoHeight))
       trackedAt = data.timestamp;
     inference.push(data.duration);
     totalPoses++;
@@ -217,7 +217,7 @@ export function startFittingSession({
     const tracking =
       !failed &&
       target &&
-      faceForward(target) &&
+      canFitTopPose(target, video.videoWidth, video.videoHeight) &&
       now - trackedAt < Math.min(460, Math.max(240, average * 3.3));
     if (tracking) smoothed = smoothPose(smoothed, target, elapsed);
     opacity =

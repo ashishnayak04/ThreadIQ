@@ -17,9 +17,8 @@ import { ForbiddenError } from './utils/api-error.js';
 export function createApp(container: Container): express.Express {
   const app = express();
 
-  // Trust the first hop proxy (load balancer / reverse proxy) for req.ip and
-  // secure cookies. Adjust if your infrastructure chains multiple proxies.
-  app.set('trust proxy', 1);
+  // Default to the socket address. Trust proxy headers only for a known topology.
+  app.set('trust proxy', env.TRUST_PROXY_HOPS || false);
 
   // Security headers (HSTS, X-Content-Type-Options, CSP, ...).
   app.use(helmet());

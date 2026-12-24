@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Optional same-origin MediaPipe assets (locally provisioned)
+/public/vision/

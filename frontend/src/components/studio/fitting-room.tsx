@@ -171,8 +171,16 @@ export function FittingRoom({
     queryKey: ["studio", "closet"],
     queryFn: studioApi.listCloset,
   });
-  const recent = useTryOnJobs();
-  const quota = useTryOnQuota();
+  const features = useQuery({
+    queryKey: ["studio", "features"],
+    queryFn: studioApi.getFeatures,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const photoTryOn = features.data?.photoTryOn === true;
+  const urlImport = features.data?.garmentUrlImport === true;
+  const recent = useTryOnJobs(1, undefined, photoTryOn);
+  const quota = useTryOnQuota(photoTryOn);
   const createJob = useCreateTryOnJob();
   const active = useTryOnJob(jobId);
   const save = useSaveTryOnResult();
@@ -264,7 +272,7 @@ export function FittingRoom({
     }
   };
   const generate = async () => {
-    if (!garment || !originalUrl || busy) return;
+    if (!photoTryOn || !garment || !originalUrl || busy) return;
     setPreparing(true);
     setShareLink(null);
     save.reset();
@@ -381,7 +389,7 @@ export function FittingRoom({
     }
   };
   const importGarment = async () => {
-    if (!importUrl.trim() || busy) return;
+    if (!urlImport || !importUrl.trim() || busy) return;
     let url: URL;
     try {
       url = new URL(importUrl.trim());
@@ -466,7 +474,7 @@ export function FittingRoom({
 
   return (
     <div className="fitting-room pb-20 lg:pb-0">
-      {view !== "live" && view !== "garment-camera" ? (
+      {photoTryOn && view !== "live" && view !== "garment-camera" ? (
         <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 border-t border-[#e5e0d8] bg-[#faf8f5] px-4 py-3 lg:hidden">
           <button
             type="button"
@@ -886,42 +894,48 @@ export function FittingRoom({
             >
               <Camera className="size-4" /> Photograph a garment
             </button>
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => void generate()}
-                disabled={
-                  !garment ||
-                  !originalUrl ||
-                  busy ||
-                  Boolean(uploading) ||
-                  quotaReached
-                }
-                className="hidden min-h-12 w-full items-center justify-center gap-3 bg-[#141312] px-4 py-3 text-sm font-medium text-[#faf8f5] transition-colors hover:bg-[#3d3a36] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#141312] disabled:cursor-not-allowed disabled:bg-[#e5e0d8] disabled:text-[#8c867d] lg:flex"
-              >
-                {busy ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : failed || resultUrl ? (
-                  <RotateCcw className="size-4" />
-                ) : (
-                  <ArrowRight className="size-4" />
-                )}{" "}
-                {busy
-                  ? "Creating your look…"
-                  : resultUrl
-                    ? "Generate another result"
-                    : "Generate photo try-on"}
-              </button>
-              {!resultUrl || quotaReached ? (
-                <p className="text-center text-xs leading-relaxed text-[#8c867d]">
-                  {quotaReached
-                    ? "Your daily generation limit has been reached."
-                    : !originalUrl || !garment
-                      ? "Add your photo and a garment to begin."
-                      : "A new photo, with the selected garment worn on you."}
-                </p>
-              ) : null}
-            </div>
+            {photoTryOn ? (
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => void generate()}
+                  disabled={
+                    !garment ||
+                    !originalUrl ||
+                    busy ||
+                    Boolean(uploading) ||
+                    quotaReached
+                  }
+                  className="hidden min-h-12 w-full items-center justify-center gap-3 bg-[#141312] px-4 py-3 text-sm font-medium text-[#faf8f5] transition-colors hover:bg-[#3d3a36] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#141312] disabled:cursor-not-allowed disabled:bg-[#e5e0d8] disabled:text-[#8c867d] lg:flex"
+                >
+                  {busy ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : failed || resultUrl ? (
+                    <RotateCcw className="size-4" />
+                  ) : (
+                    <ArrowRight className="size-4" />
+                  )}{" "}
+                  {busy
+                    ? "Creating your look…"
+                    : resultUrl
+                      ? "Generate another result"
+                      : "Generate photo try-on"}
+                </button>
+                {!resultUrl || quotaReached ? (
+                  <p className="text-center text-xs leading-relaxed text-[#8c867d]">
+                    {quotaReached
+                      ? "Your daily generation limit has been reached."
+                      : !originalUrl || !garment
+                        ? "Add your photo and a garment to begin."
+                        : "A new photo, with the selected garment worn on you."}
+                  </p>
+                ) : null}
+              </div>
+            ) : !features.isPending && view !== "live" ? (
+              <p className="text-sm text-[#6b665f]">
+                Photo generation isn’t available. Choose a top and switch to Live Try-On for an on-device preview.
+              </p>
+            ) : null}
           </section>
           <div className="border-t border-[#e5e0d8] pt-6">
             <p className="text-sm font-medium">
@@ -992,57 +1006,59 @@ export function FittingRoom({
               ) : null}
             </section>
           ) : null}
-          <details className="border-t border-[#e5e0d8] pt-2">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm text-[#6b665f]">
-              Import from a link <ChevronDown className="size-4" />
-            </summary>
-            <div className="space-y-3 pb-3">
-              <label className="block text-xs text-[#6b665f]">
-                Product or garment image URL
-                <input
-                  className={`${control} mt-2`}
-                  type="url"
-                  value={importUrl}
-                  aria-invalid={Boolean(importError)}
-                  aria-describedby={
-                    importError ? "garment-import-error" : undefined
-                  }
-                  onChange={(e) => {
-                    setImportUrl(e.target.value);
-                    setImportError(null);
-                  }}
-                  placeholder="https://…"
-                />
-              </label>
-              {importError ? (
-                <div className="space-y-1 text-xs text-[#9e2a1b]">
-                  <p id="garment-import-error" role="alert">
-                    {importError}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => garmentInput.current?.click()}
-                    className="min-h-9 underline underline-offset-4"
-                  >
-                    Upload garment image
-                  </button>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className={quietButton}
-                onClick={() => void importGarment()}
-                disabled={importing || busy || !importUrl.trim()}
-              >
-                {importing ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Plus className="size-4" />
-                )}{" "}
-                Import garment
-              </button>
-            </div>
-          </details>
+          {urlImport ? (
+            <details className="border-t border-[#e5e0d8] pt-2">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm text-[#6b665f]">
+                Import from a link <ChevronDown className="size-4" />
+              </summary>
+              <div className="space-y-3 pb-3">
+                <label className="block text-xs text-[#6b665f]">
+                  Product or garment image URL
+                  <input
+                    className={`${control} mt-2`}
+                    type="url"
+                    value={importUrl}
+                    aria-invalid={Boolean(importError)}
+                    aria-describedby={
+                      importError ? "garment-import-error" : undefined
+                    }
+                    onChange={(e) => {
+                      setImportUrl(e.target.value);
+                      setImportError(null);
+                    }}
+                    placeholder="https://…"
+                  />
+                </label>
+                {importError ? (
+                  <div className="space-y-1 text-xs text-[#9e2a1b]">
+                    <p id="garment-import-error" role="alert">
+                      {importError}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => garmentInput.current?.click()}
+                      className="min-h-9 underline underline-offset-4"
+                    >
+                      Upload garment image
+                    </button>
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  className={quietButton}
+                  onClick={() => void importGarment()}
+                  disabled={importing || busy || !importUrl.trim()}
+                >
+                  {importing ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Plus className="size-4" />
+                  )}{" "}
+                  Import garment
+                </button>
+              </div>
+            </details>
+          ) : null}
           {garment || closet.data?.items.length ? (
             <details className="border-t border-[#e5e0d8] pt-2">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm text-[#6b665f]">
@@ -1093,49 +1109,51 @@ export function FittingRoom({
               </div>
             </details>
           ) : null}
-          <details
-            className="border-t border-[#e5e0d8] pt-2"
-            onToggle={(e) => {
-              if (e.currentTarget.open) void recent.refetch();
-            }}
-          >
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm text-[#6b665f]">
-              Recent try-ons <ChevronDown className="size-4" />
-            </summary>
-            <div className="space-y-1 pb-4">
-              {recent.data?.items.length ? (
-                recent.data.items.slice(0, 6).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setChosen(null);
-                      setPerson(null);
-                      setRetainedOriginal(null);
-                      setJobId(item.id);
-                      setView("result");
-                      save.reset();
-                    }}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#e5e0d8] text-left text-xs disabled:opacity-40"
-                  >
-                    <span className="truncate">
-                      {item.garmentLabel ?? "Virtual try-on"}
-                    </span>
-                    <span className="shrink-0 text-[#8c867d]">
-                      {item.id === job?.id
-                        ? job.status.toLowerCase()
-                        : item.status.toLowerCase()}
-                    </span>
-                  </button>
-                ))
-              ) : (
-                <p className="py-3 text-xs text-[#8c867d]">
-                  Your previous try-ons will appear here.
-                </p>
-              )}
-            </div>
-          </details>
+          {photoTryOn ? (
+            <details
+              className="border-t border-[#e5e0d8] pt-2"
+              onToggle={(e) => {
+                if (e.currentTarget.open) void recent.refetch();
+              }}
+            >
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm text-[#6b665f]">
+                Recent try-ons <ChevronDown className="size-4" />
+              </summary>
+              <div className="space-y-1 pb-4">
+                {recent.data?.items.length ? (
+                  recent.data.items.slice(0, 6).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setChosen(null);
+                        setPerson(null);
+                        setRetainedOriginal(null);
+                        setJobId(item.id);
+                        setView("result");
+                        save.reset();
+                      }}
+                      className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#e5e0d8] text-left text-xs disabled:opacity-40"
+                    >
+                      <span className="truncate">
+                        {item.garmentLabel ?? "Virtual try-on"}
+                      </span>
+                      <span className="shrink-0 text-[#8c867d]">
+                        {item.id === job?.id
+                          ? job.status.toLowerCase()
+                          : item.status.toLowerCase()}
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="py-3 text-xs text-[#8c867d]">
+                    Your previous try-ons will appear here.
+                  </p>
+                )}
+              </div>
+            </details>
+          ) : null}
           {quota.data ? (
             <p className="text-xs text-[#8c867d]">
               {Math.max(0, quota.data.limitPerDay - quota.data.usedToday)} of{" "}

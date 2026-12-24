@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   faceForward,
+  canFitTopPose,
   fitTop,
   smoothPose,
 } from "../src/lib/live-fit/body-mesh.ts";
@@ -134,4 +135,20 @@ test("uses arm pixels instead of cutting a full capsule out of the garment", () 
   assert.ok(mask.alpha[15 * width + 23] > 220);
   assert.equal(mask.alpha[19 * width + 23], 0);
   assert.equal(mask.alpha[15 * width], 0);
+});
+
+
+test("rejects a strongly foreshortened or bent torso instead of drawing a detached top", () => {
+  const { width, height, pixels } = garmentPixels();
+  const mesh = segmentGarment(pixels, width, height);
+  const points = landmarks();
+  assert.equal(canFitTopPose(points, 640, 480), true);
+  points[23].y = points[24].y = 0.41;
+  assert.equal(canFitTopPose(points, 640, 480), false);
+  assert.equal(fitTop(points, mesh, 640, 480), null);
+  points[23].y = points[24].y = 0.75;
+  points[11].z = points[12].z = -0.4;
+  assert.equal(canFitTopPose(points, 640, 480), true);
+  points[23].visibility = 0.1;
+  assert.equal(canFitTopPose(points, 640, 480), true);
 });

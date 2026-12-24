@@ -94,6 +94,12 @@ export interface SharedLookData {
 }
 
 export const studioApi = {
+  getFeatures: () =>
+    apiRequest<{ photoTryOn: boolean; garmentUrlImport: boolean }>(
+      "/features",
+      { auth: false },
+    ),
+
   bodyScan: (input: {
     imageBase64: string;
     heightCm?: number;

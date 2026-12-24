@@ -20,19 +20,21 @@ export function isTerminalJob(job: TryOnJob): boolean {
   return TERMINAL.includes(job.status);
 }
 
-export function useTryOnJobs(page = 1, status?: TryOnJobStatus) {
+export function useTryOnJobs(page = 1, status?: TryOnJobStatus, enabled = true) {
   return useQuery({
     queryKey: tryOnKeys.jobs(page, status),
     queryFn: () => tryOnApi.listJobs(page, 24, status),
     staleTime: 10_000,
+    enabled,
   });
 }
 
-export function useTryOnQuota() {
+export function useTryOnQuota(enabled = true) {
   return useQuery({
     queryKey: tryOnKeys.quota,
     queryFn: () => tryOnApi.getQuota(),
     staleTime: 30_000,
+    enabled,
   });
 }
 

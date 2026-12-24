@@ -47,3 +47,13 @@ def test_negative_retries_rejected() -> None:
 def test_cors_origin_list() -> None:
     settings = Settings(_env_file=None, ai_provider="ollama", cors_origins="http://a, http://b")
     assert settings.cors_origin_list == ["http://a", "http://b"]
+
+
+def test_production_requires_shared_service_secret() -> None:
+    with pytest.raises(ValidationError, match="AI_SERVICE_API_KEY"):
+        Settings(_env_file=None, app_env="production", ai_provider="ollama", ai_service_api_key=None)
+
+    settings = Settings(
+        _env_file=None, app_env="production", ai_provider="ollama", ai_service_api_key="test-" * 8
+    )
+    assert settings.app_env == "production"

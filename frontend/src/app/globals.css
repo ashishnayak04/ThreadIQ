@@ -92,6 +92,8 @@
   --color-ink-100: var(--ink-100);
   --color-ink-50: var(--ink-50);
 
+  --font-sans-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display-serif: "Playfair Display Variable", Georgia, serif;
   --font-sans: var(--font-sans-body);
   --font-display: var(--font-display-serif);
 

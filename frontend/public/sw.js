@@ -1,70 +1,43 @@
-const CACHE_NAME = "threadiq-v1";
-const ASSETS_TO_CACHE = [
-  "/",
+// Cache only the explicitly public app-install assets. Never intercept
+// navigations, session/profile pages, uploads, API responses or other origins.
+const CACHE_NAME = "threadiq-v2";
+const STATIC_PATHS = new Set([
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-icon.png",
-];
+]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll([...STATIC_PATHS]))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
-          }
-        })
-      );
-    })
+    caches.keys()
+      .then((names) => Promise.all(
+        names.filter((name) => name.startsWith("threadiq-") && name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  // Only handle GET requests
-  if (event.request.method !== "GET") return;
-
-  const url = new URL(event.request.url);
-  // Never cache localhost, dev webpack/hmr chunks, or API requests
-  if (
-    url.hostname === "localhost" ||
-    url.hostname === "127.0.0.1" ||
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/_next/")
-  ) {
+  const request = event.request;
+  if (request.method !== "GET" || request.mode === "navigate") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.search || !STATIC_PATHS.has(url.pathname)) {
     return;
   }
-
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Fetch background update for cache freshness
-        fetch(event.request)
-          .then((networkResponse) => {
-            if (networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
-            }
-          })
-          .catch(() => {});
-        return cachedResponse;
-      }
-      return fetch(event.request).catch(() => {
-        // Fallback to cached index for navigation
-        if (event.request.mode === "navigate") {
-          return caches.match("/");
-        }
-      });
-    })
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.match(request))
+      .then((cached) => cached || fetch(request))
+      .catch(() => fetch(request))
   );
 });

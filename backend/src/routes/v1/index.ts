@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import type { Container } from '../../config/container.js';
+import { successResponse } from '../../utils/api-response.js';
 import { createLiveExperimentRoutes } from './live-experiment.routes.js';
 import { createAuthRoutes } from './auth.routes.js';
 import { createChatRoutes } from './chat.routes.js';
@@ -15,6 +16,16 @@ import { createUserRoutes } from './user.routes.js';
 /** Versioned API router. All version 1 endpoints live under /api/v1. */
 export function createApiRouter(c: Container): Router {
   const router = Router();
+
+  router.get('/features', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(
+      successResponse({
+        photoTryOn: c.env.TRY_ON_ENABLED,
+        garmentUrlImport: c.env.GARMENT_URL_IMPORT_ENABLED,
+      }),
+    );
+  });
 
   router.use('/auth', createAuthRoutes(c));
   router.use('/users', createUserRoutes(c));

@@ -20,13 +20,16 @@ export function PwaRegister() {
       if (process.env.NODE_ENV !== "production") {
         navigator.serviceWorker.getRegistrations().then((registrations) => {
           for (const registration of registrations) {
-            registration.unregister();
+            const worker = registration.active ?? registration.waiting ?? registration.installing;
+            if (worker && new URL(worker.scriptURL).href === new URL("/sw.js", window.location.origin).href) {
+              void registration.unregister();
+            }
           }
         });
         if ("caches" in window) {
           caches.keys().then((names) => {
             for (const name of names) {
-              caches.delete(name);
+              if (name.startsWith("threadiq-")) void caches.delete(name);
             }
           });
         }
@@ -35,7 +38,7 @@ export function PwaRegister() {
 
       // 1. Register Service Worker in production only
       navigator.serviceWorker
-        .register("/sw.js")
+        .register("/sw.js", { updateViaCache: "none" })
         .then((reg) => {
           console.log("[PWA] Service Worker registered:", reg.scope);
         })

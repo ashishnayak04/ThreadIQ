@@ -350,6 +350,19 @@ export function createStudioRoutes(c: Container): Router {
 
   router.post(
     '/extract-garment',
+    (_req, res, next) => {
+      if (c.env.GARMENT_URL_IMPORT_ENABLED) {
+        next();
+        return;
+      }
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Garment URL import is disabled. Upload an image instead.',
+        },
+      });
+    },
     auth,
     validate({ body: extractGarmentSchema }),
     async (req, res, next) => {

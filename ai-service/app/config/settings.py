@@ -81,6 +81,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _validate(self) -> Settings:
+        if self.app_env == "production" and len(self.ai_service_api_key or "") < 32:
+            raise ValueError("Production requires a random AI_SERVICE_API_KEY of at least 32 characters")
         if self.ai_provider not in SUPPORTED_PROVIDERS:
             raise ValueError(
                 f"AI_PROVIDER must be one of {sorted(SUPPORTED_PROVIDERS)}, got {self.ai_provider!r}"

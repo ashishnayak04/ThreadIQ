@@ -364,3 +364,7 @@ on `401` the client transparently rotates the refresh token and retries once.
 ## License
 
 [MIT](LICENSE)
+
+## Hosting a private beta
+
+See the [private beta release gate](docs/private-beta.md) for hosting settings, disabled provider features, and the smoke checks required before sharing.
